@@ -99,9 +99,8 @@ function Hero({ mobile }) {
           A small shop tucked inside Areté with home goods, apothecary, skincare, books, cards, and gifts. We try to bring in things that feel a little less everywhere, though sometimes a good find is simply a good find.
         </p>
         <div className="hero__cta-row">
-          <a href="#visit" className="btn btn--primary">
-            <span>PLAN A VISIT</span>
-            <IconArrow />
+          <a href="#shop" className="btn btn--primary">
+            <span>BROWSE THE COLLECTION</span>
           </a>
           <a href="#categories" className="btn btn--ghost">What you'll find</a>
         </div>
@@ -115,6 +114,279 @@ function Hero({ mobile }) {
         <img src="assets/retail/retail-room-wide.jpg" alt="The Areté retail room with product shelves, plants, a front counter, and warm wood floors" />
       </figure>
     </section>);
+}
+
+// ---------- Retail collection ----------
+// Jen approved Faire suggested prices as drafts where Boulevard has no match.
+// A wholesale order's quantity is not current stock. Stock is checked manually;
+// online purchases update the separate shop stock record as they are paid.
+const RETAIL_CATALOG = JSON.parse(document.getElementById("retail-catalog-data")?.textContent || '{"checkoutEnabled":false,"products":[]}');
+const retailMoney = (cents) => Number.isInteger(cents) && cents > 0
+  ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100)
+  : "Price coming soon";
+const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : "Sold out";
+
+async function shopRequest(action, body, signal) {
+  const response = await fetch(action === "checkout" ? "/.netlify/functions/shop-checkout" : `/.netlify/functions/shop?action=${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", cache: "no-store", body: JSON.stringify(body), signal,
+  });
+  let value;
+  try { value = await response.json(); } catch { throw new Error("The shop connection is being prepared. Please try again shortly."); }
+  if (!response.ok) throw new Error(value.error || "Please try again shortly.");
+  return value;
+}
+
+function ProductCard({ product, onOpen, onAdd, preview }) {
+  const [variantIndex, setVariantIndex] = useState(0);
+  const variant = product.variants[variantIndex];
+  return (
+    <article className="shop-product">
+      <button className="shop-product__image" onClick={() => onOpen(product, variantIndex)} aria-label={`View ${product.name}`}>
+        <img src={variant.image} alt={`${product.name}${variant.name ? ` in ${variant.name}` : ""}`} loading="lazy" width="1000" height="1000" />
+        <span className="shop-product__status">{retailStockLabel(variant, preview)}</span>
+      </button>
+      <div className="shop-product__body">
+        <p className="shop-product__brand">{product.brand}</p>
+        <h3><button onClick={() => onOpen(product, variantIndex)}>{product.name}</button></h3>
+        {product.variants.length > 1 ? (
+          <label className="shop-option">
+            <span>Choose an option</span>
+            <select value={variantIndex} onChange={(event) => setVariantIndex(Number(event.target.value))}>
+              {product.variants.map((option, index) => <option key={option.id} value={index}>{option.name || "Original"}</option>)}
+            </select>
+          </label>
+        ) : variant.name ? <p className="shop-product__option">{variant.name}</p> : null}
+        <div className="shop-product__bottom">
+          <p className={`shop-product__price ${variant.priceCents === null ? "shop-product__price--pending" : ""}`}>{retailMoney(variant.priceCents)}</p>
+          <button className="shop-product__details" onClick={() => onOpen(product, variantIndex)}>View details</button>
+        </div>
+        <button className="shop-add" disabled={!preview && !(variant.stock > 0)} onClick={() => onAdd(product, variantIndex)}>{preview ? "Try in bag" : variant.stock > 0 ? "Add to bag" : retailStockLabel(variant, preview)}</button>
+      </div>
+    </article>
+  );
+}
+
+function ShoppingBag({ catalog, bag, setBag, dialog }) {
+  const [fulfillment, setFulfillment] = useState("pickup");
+  const [codeInput, setCodeInput] = useState("");
+  const [memberCode, setMemberCode] = useState("");
+  const [quoteResult, setQuote] = useState(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [address, setAddress] = useState({ name: "", street1: "", street2: "", city: "", state: "NC", zip: "", country: "US" });
+  const [rates, setRates] = useState([]);
+  const [shippingToken, setShippingToken] = useState("");
+  const [shippingError, setShippingError] = useState("");
+  const [shippingBusy, setShippingBusy] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const attempt = React.useRef(null);
+  const shippingController = React.useRef(null);
+  const checkoutController = React.useRef(null);
+  const allVariants = new Map(catalog.products.flatMap((product) => product.variants.map((variant) => [variant.id, { product, variant }])));
+  const items = bag.filter((line) => allVariants.has(line.variantId));
+  const preview = !catalog.checkoutEnabled;
+  const localSubtotal = items.reduce((sum, line) => sum + allVariants.get(line.variantId).variant.priceCents * line.quantity, 0);
+  const quoteKey = JSON.stringify([bag, fulfillment, memberCode, shippingToken]);
+  const quote = quoteResult?.requestKey === quoteKey ? quoteResult : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setQuote(null); setQuoteError(""); setCheckoutError(""); attempt.current = null;
+    if (bag.length) {
+      shopRequest("quote", { items: bag, fulfillment, memberCode, shippingToken }, controller.signal)
+        .then((value) => { if (!controller.signal.aborted) setQuote({ ...value, requestKey: quoteKey }); }).catch((error) => { if (error.name !== "AbortError") setQuoteError(error.message); });
+    }
+    return () => controller.abort();
+  }, [bag, fulfillment, memberCode, shippingToken, catalog]);
+
+  // A shipping price is tied to the exact bag and address used to calculate it.
+  useEffect(() => {
+    shippingController.current?.abort();
+    setRates([]); setShippingToken(""); setShippingError(""); setShippingBusy(false);
+  }, [bag, address]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    const abortCheckout = () => { checkoutController.current?.abort(); setCheckoutBusy(false); };
+    element?.addEventListener("close", abortCheckout);
+    return () => { element?.removeEventListener("close", abortCheckout); shippingController.current?.abort(); checkoutController.current?.abort(); };
+  }, []);
+
+  const changeQuantity = (id, amount) => setBag((current) => current.map((line) => line.variantId === id ? { ...line, quantity: Math.max(1, Math.min(20, line.quantity + amount)) } : line));
+  const field = (key) => ({ value: address[key], disabled: checkoutBusy, onChange: (event) => setAddress((current) => ({ ...current, [key]: key === "state" ? event.target.value.toUpperCase() : event.target.value })) });
+
+  async function calculateShipping(event) {
+    event.preventDefault();
+    shippingController.current?.abort();
+    const controller = new AbortController(); shippingController.current = controller;
+    setShippingBusy(true); setShippingError(""); setShippingToken("");
+    try {
+      const result = await shopRequest("shipping", { items: bag, fulfillment: "shipping", address, memberCode }, controller.signal);
+      if (controller.signal.aborted) return;
+      setRates(result.rates); setShippingToken(result.rates[0]?.token || "");
+    } catch (error) { if (error.name !== "AbortError") setShippingError(error.message); }
+    finally { if (!controller.signal.aborted) setShippingBusy(false); }
+  }
+
+  async function checkout() {
+    setCheckoutBusy(true); setCheckoutError("");
+    const controller = new AbortController(); checkoutController.current = controller;
+    attempt.current ||= window.crypto.randomUUID();
+    try {
+      const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, shippingToken, attemptId: attempt.current }, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!/^https:\/\/checkout\.stripe\.com\//.test(result.url || "")) throw new Error("Checkout is temporarily unavailable.");
+      window.location.assign(result.url);
+    } catch (error) { if (error.name !== "AbortError") setCheckoutError(error.message); setCheckoutBusy(false); }
+  }
+
+  return <div className="shop-bag">
+    <div className="shop-bag__header"><h2 id="shop-bag-title">Your bag</h2><button className="shop-bag__close" onClick={() => dialog.current.close()} aria-label="Close shopping bag" autoFocus>Close <span aria-hidden="true">×</span></button></div>
+    {preview && <p className="shop-bag__preview">You’re trying a preview. No orders or payments are being taken yet.</p>}
+    {catalog.mode === "test" && <p className="shop-bag__preview">Test checkout. No real payment will be taken.</p>}
+    {!items.length ? <div className="shop-bag__empty"><p>Your bag is waiting for a little find.</p><button className="shop-add" onClick={() => dialog.current.close()}>Browse the collection</button></div> : <>
+      <ul className="shop-bag__items">{items.map((line) => {
+        const { product, variant } = allVariants.get(line.variantId);
+        return <li key={line.variantId} className="shop-bag__item">
+          <img src={variant.image} alt={`${product.name}${variant.name ? ` in ${variant.name}` : ""}`} width="96" height="96" />
+          <div><h3>{product.name}</h3>{variant.name && <p>{variant.name}</p>}<p>{retailMoney(variant.priceCents)}</p>
+            <div className="shop-bag__item-actions"><div className="shop-quantity" role="group" aria-label={`Quantity for ${product.name}`}><button disabled={checkoutBusy || line.quantity <= 1} aria-label={`Decrease quantity of ${product.name}`} onClick={() => changeQuantity(line.variantId, -1)}>−</button><output aria-live="polite">{line.quantity}</output><button disabled={checkoutBusy || line.quantity >= (preview ? 20 : Math.min(20, variant.stock || 0))} aria-label={`Increase quantity of ${product.name}`} onClick={() => changeQuantity(line.variantId, 1)}>+</button></div><button className="shop-bag__remove" disabled={checkoutBusy} aria-label={`Remove ${product.name}`} onClick={() => setBag((current) => current.filter((item) => item.variantId !== line.variantId))}>Remove</button></div>
+          </div>
+        </li>;
+      })}</ul>
+      <fieldset className="shop-bag__delivery" disabled={checkoutBusy}><legend>How would you like your order?</legend>
+        <label><input type="radio" name="shop-delivery" checked={fulfillment === "pickup"} onChange={() => setFulfillment("pickup")} /><span><strong>Pick up at Areté</strong><small>Free · Carrboro, NC</small></span></label>
+        <label><input type="radio" name="shop-delivery" checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>See shipping prices before payment</small></span></label>
+      </fieldset>
+      {fulfillment === "shipping" && <form className="shop-address" onSubmit={calculateShipping}>
+        <p>Shipping within the United States</p>
+        <label>Full name<input autoComplete="shipping name" required maxLength="100" {...field("name")} /></label>
+        <label>Street address<input autoComplete="shipping address-line1" required maxLength="150" {...field("street1")} /></label>
+        <label>Apartment, suite, etc. (optional)<input autoComplete="shipping address-line2" maxLength="150" {...field("street2")} /></label>
+        <div className="shop-address__row"><label>City<input autoComplete="shipping address-level2" required maxLength="100" {...field("city")} /></label><label>State<input autoComplete="shipping address-level1" required minLength="2" maxLength="2" pattern="[A-Z]{2}" {...field("state")} /></label><label>ZIP code<input autoComplete="shipping postal-code" inputMode="numeric" required pattern="[0-9]{5}(-[0-9]{4})?" maxLength="10" {...field("zip")} /></label></div>
+        <button type="submit" className="shop-bag__secondary" disabled={shippingBusy || checkoutBusy}>{shippingBusy ? "Finding shipping prices…" : "Show shipping prices"}</button>
+        {shippingError && <p role="alert" className="shop-bag__error">{shippingError}</p>}
+        {rates.length > 0 && <fieldset className="shop-shipping-rates" disabled={checkoutBusy}><legend>Choose shipping</legend>{rates.map((rate) => <label key={rate.token}><input type="radio" name="shipping-rate" checked={shippingToken === rate.token} onChange={() => setShippingToken(rate.token)} /><span>{rate.label}<strong>{retailMoney(rate.amountCents)}</strong>{rate.estimatedDays && <small>Estimated {rate.estimatedDays} business days</small>}</span></label>)}</fieldset>}
+      </form>}
+      <form className="shop-code" onSubmit={(event) => { event.preventDefault(); setMemberCode(codeInput.trim()); }}><label htmlFor="shop-member-code">Have a discount code?</label><div><input id="shop-member-code" value={codeInput} disabled={checkoutBusy} onChange={(event) => setCodeInput(event.target.value)} maxLength="64" autoComplete="off" autoCapitalize="characters" /><button type="submit" disabled={!codeInput.trim() || checkoutBusy}>Apply</button></div>{memberCode && <button type="button" className="shop-code__remove" disabled={checkoutBusy} onClick={() => { setMemberCode(""); setCodeInput(""); }}>Remove code</button>}</form>
+      <div className="shop-bag__totals" aria-live="polite"><p><span>Items</span><strong>{retailMoney(quote?.subtotalCents ?? localSubtotal)}</strong></p>{quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{fulfillment === "pickup" ? "Free" : quote?.shippingCents ? retailMoney(quote.shippingCents) : "Calculated above"}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(quote?.totalBeforeTaxCents ?? (quote?.merchandiseCents ?? localSubtotal))}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.{fulfillment === "shipping" && !shippingToken ? " Shipping is not included yet." : ""}</p></div>
+      {quoteError && <p role="alert" className="shop-bag__error">{quoteError}</p>}{checkoutError && <p role="alert" className="shop-bag__error">{checkoutError}</p>}
+      <button className="shop-add shop-bag__checkout" disabled={preview || checkoutBusy || !quote || Boolean(quoteError) || (fulfillment === "shipping" && !shippingToken)} onClick={checkout}>{preview ? "Checkout opens soon" : checkoutBusy ? "Opening secure payment…" : catalog.mode === "test" ? "Try test payment" : "Continue to payment"}</button>
+    </>}
+  </div>;
+}
+
+function RetailShop() {
+  const [catalog, setCatalog] = useState(RETAIL_CATALOG);
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+  const dialog = React.useRef(null);
+  const bagDialog = React.useRef(null);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [bag, setBag] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("arete-retail-bag-v1") || "[]");
+      const known = new Set(RETAIL_CATALOG.products.flatMap((product) => product.variants.map((variant) => variant.id)));
+      return Array.isArray(saved) ? saved.filter((line) => known.has(line?.variantId) && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= 20).slice(0,25) : [];
+    } catch { return []; }
+  });
+  const [orderMessage, setOrderMessage] = useState("");
+  const products = catalog.products;
+  const preview = !catalog.checkoutEnabled;
+  const categories = ["All", ...new Set(products.map((product) => product.category))];
+  const search = query.trim().toLocaleLowerCase();
+  const results = products.filter((product) =>
+    (category === "All" || product.category === category) &&
+    `${product.name} ${product.brand} ${product.variants.map((variant) => variant.name).join(" ")}`.toLocaleLowerCase().includes(search)
+  );
+  const openProduct = (product, index) => setSelected({ product, index });
+
+  useEffect(() => {
+    if (selected && !dialog.current?.open) dialog.current?.showModal();
+  }, [selected]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) setCatalog(value); }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  useEffect(() => { try { window.localStorage.setItem("arete-retail-bag-v1", JSON.stringify(bag)); } catch {} }, [bag]);
+  useEffect(() => { if (bagOpen && !bagDialog.current?.open) bagDialog.current?.showModal(); }, [bagOpen]);
+  useEffect(() => {
+    const sessionId = new URLSearchParams(window.location.search).get("order");
+    if (!sessionId) return;
+    const controller = new AbortController();
+    shopRequest("status", { sessionId }, controller.signal).then((result) => {
+      if (result.paid) { setBag([]); setOrderMessage(`Thank you. Your payment is confirmed. Order reference: ${result.reference}.${result.fulfillment === "pickup" ? " Please wait for pickup confirmation before collecting your order." : " Your order will be prepared for shipping."}`); }
+      else setOrderMessage("Your payment is still being confirmed. Please check your payment receipt before trying again.");
+    }).catch((error) => { if (error.name !== "AbortError") setOrderMessage("We couldn’t confirm your payment here. Please check your Stripe receipt or contact Areté before paying again."); });
+    return () => controller.abort();
+  }, []);
+
+  const addToBag = (product, index) => {
+    const variant = product.variants[index];
+    if (!preview && !(variant.stock > 0)) return;
+    setBag((current) => {
+      const old = current.find((line) => line.variantId === variant.id);
+      const maximum = preview ? 20 : Math.min(20, variant.stock);
+      return old ? current.map((line) => line.variantId === variant.id ? { ...line, quantity: Math.min(maximum, line.quantity + 1) } : line) : [...current, { variantId: variant.id, quantity: 1 }];
+    });
+    if (dialog.current?.open) dialog.current.close();
+    setBagOpen(true);
+  };
+
+  const option = selected?.product.variants[selected.index];
+  return (
+    <section className="retail-shop" id="shop" aria-labelledby="shop-title">
+      <div className="retail-shop__intro">
+        <div>
+          <p className="retail-shop__eyebrow">The latest little finds</p>
+          <h2 id="shop-title">Something for <em>your everyday.</em></h2>
+          <p className="retail-shop__lede">Small rituals, good gifts, and a few things you didn't know you needed. A first look at our newest collection.</p>
+        </div>
+        <div className="retail-shop__delivery" aria-label="Planned delivery options">
+          <p><strong>Pick up at Areté</strong><span>Free pickup in Carrboro</span></p>
+          <p><strong>Have it shipped</strong><span>Shipping charges apply</span></p>
+        </div>
+      </div>
+      {preview && <div className="retail-shop__notice" role="note"><strong>A first look at the collection.</strong> These are preview prices. Try the bag while we get online ordering ready.</div>}
+      {catalog.mode === "test" && <div className="retail-shop__notice" role="note"><strong>Test checkout.</strong> No real payments are being taken.</div>}
+      {orderMessage && <div className="retail-shop__notice" role="status">{orderMessage}</div>}
+      <div className="retail-shop__bag-row"><button className="shop-bag-button" onClick={() => setBagOpen(true)} aria-label={`View shopping bag, ${bag.reduce((sum, line) => sum + line.quantity, 0)} items`}>Bag <span>{bag.reduce((sum, line) => sum + line.quantity, 0)}</span></button></div>
+      <div className="retail-shop__toolbar">
+        <div className="retail-shop__filters" aria-label="Filter products by category">
+          {categories.map((name) => <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
+        </div>
+        <label className="retail-shop__search">
+          <span>Search the collection</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try a product or brand" />
+        </label>
+      </div>
+      <p className="retail-shop__count" aria-live="polite" aria-atomic="true">{results.length} {results.length === 1 ? "find" : "finds"}</p>
+      <div className="retail-shop__grid">
+        {results.map((product) => <ProductCard key={product.id} product={product} onOpen={openProduct} onAdd={addToBag} preview={preview} />)}
+      </div>
+      {results.length === 0 && <div className="retail-shop__empty"><p>No finds match that search.</p><button onClick={() => { setQuery(""); setCategory("All"); }}>Show the whole collection</button></div>}
+      <dialog ref={dialog} className="shop-dialog" aria-labelledby="shop-product-title" onClose={() => setSelected(null)} onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close(); }}>
+        {selected && <div className="shop-dialog__inner">
+          <button className="shop-dialog__close" aria-label="Close product details" onClick={() => dialog.current.close()} autoFocus>Close <span aria-hidden="true">×</span></button>
+          <div className="shop-dialog__photo"><img src={option.image} alt={`${selected.product.name}${option.name ? ` in ${option.name}` : ""}`} width="1000" height="1000" /></div>
+          <div className="shop-dialog__content">
+            <p className="shop-product__brand">{selected.product.brand}</p>
+            <h2 id="shop-product-title">{selected.product.name}</h2>
+            <p className="shop-dialog__price">{retailMoney(option.priceCents)}</p>
+            {selected.product.variants.length > 1 ? <label className="shop-option"><span>Choose an option</span><select value={selected.index} onChange={(event) => setSelected({ ...selected, index: Number(event.target.value) })}>{selected.product.variants.map((variant, index) => <option key={variant.id} value={index}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
+            <p className="shop-dialog__availability">{retailStockLabel(option, preview)}</p>
+            <button className="shop-add" disabled={!preview && !(option.stock > 0)} onClick={() => addToBag(selected.product, selected.index)}>{preview ? "Try in bag" : option.stock > 0 ? "Add to bag" : retailStockLabel(option, preview)}</button>
+            <div className="shop-dialog__description">{selected.product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+            <p className="shop-dialog__sku">Product code: {option.sku}</p>
+          </div>
+        </div>}
+      </dialog>
+      <dialog ref={bagDialog} className="shop-bag-dialog" aria-labelledby="shop-bag-title" onClose={() => setBagOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) bagDialog.current.close(); }}><ShoppingBag catalog={catalog} bag={bag} setBag={setBag} dialog={bagDialog} /></dialog>
+    </section>
+  );
 }
 
 // ---------- Curator note ----------
@@ -192,8 +464,8 @@ function StickyBar() {
         <span className="stickybar__from">picked by</span>
         <span className="stickybar__price" style={{ fontSize: 18 }}>Jen</span>
       </div>
-      <a href="#categories" className="btn btn--primary btn--sm">
-        What you'll find <IconArrow size={12} />
+      <a href="#shop" className="btn btn--primary btn--sm">
+        Browse the collection
       </a>
     </div>);
 }
@@ -205,6 +477,7 @@ function ServicePage({ mobile }) {
       <div className="grain" />
       <TopNav mobile={mobile} />
       <Hero mobile={mobile} />
+      <RetailShop />
       <Curator mobile={mobile} />
       <Categories mobile={mobile} />
       <FinalCTA mobile={mobile} />

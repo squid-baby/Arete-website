@@ -105,7 +105,7 @@
   <link rel="preload" href="assets/fonts/LeJourSerif.otf?v=2" as="font" type="font/otf" crossorigin />
   <link rel="preload" href="assets/fonts/GlacialIndifference-Regular.otf" as="font" type="font/otf" crossorigin />
   <link rel="stylesheet" href="styles.css?v=6" />
-  <link rel="stylesheet" href="retail.css?v=9" />
+  <link rel="stylesheet" href="retail.css?v=10" />
 
   <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
@@ -118,6 +118,418 @@
   <div class="whimsy-orb orb-2"></div>
   <div class="whimsy-orb orb-3"></div>
   <div class="mode-flash" id="modeFlash"></div>
+  <script type="application/json" id="retail-catalog-data">
+{
+  "checkoutEnabled": false,
+  "products": [
+    {
+      "id": "9f0fb66f3daf",
+      "brand": "My Spa Life",
+      "name": "Après Ski Cooling Eye Patches · 8-Pack",
+      "description": "Snowflake-shaped hydrogel eye patches with caffeine, peppermint, and glycerin for a cooling self-care moment. The serum-soaked patches fit comfortably beneath the eyes.\n\nApply to clean, dry skin and leave on for 15–20 minutes. Remove and discard after one use, then gently massage in the remaining serum. Store in the fridge for an extra cooling feel.",
+      "category": "Self-care",
+      "variants": [
+        {
+          "id": "e6f156c896ecae",
+          "name": "",
+          "sku": "H26015",
+          "image": "assets/shop/17c31c4dc384436d.jpg",
+          "priceCents": 1399,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "9846acd1a8a5",
+      "brand": "My Spa Life",
+      "name": "Merry \u0026 Bright Eye Patches · 8-Pack",
+      "description": "Festive hydrogel eye masks with caffeine, 24K gold, and vitamin C. A small addition to your skincare routine or a seasonal self-care gift.\n\nApply to clean, dry skin beneath the eyes for 15–20 minutes. Remove after one use and gently massage in the remaining serum. Patch test first on sensitive skin.",
+      "category": "Self-care",
+      "variants": [
+        {
+          "id": "6010d73402e122",
+          "name": "",
+          "sku": "H26007",
+          "image": "assets/shop/e3efeffd61fd5116.jpg",
+          "priceCents": 1499,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "5c78cee1aa17",
+      "brand": "My Spa Life",
+      "name": "Fresh Catch Eye Patches · 8 Pairs",
+      "description": "Eight pairs of sardine-shaped hydrogel eye patches with hyaluronic acid and niacinamide for a hydrating, cooling treat beneath the eyes.\n\nApply to clean, dry skin for 15–20 minutes. Remove and discard the used patches, then massage in the remaining serum. Store at room temperature away from direct sunlight.",
+      "category": "Self-care",
+      "variants": [
+        {
+          "id": "742f20519808c0",
+          "name": "",
+          "sku": "SPAUE07",
+          "image": "assets/shop/1f9dc76699720d8e.jpg",
+          "priceCents": 1000,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "699c6ff59b71",
+      "brand": "My Spa Life",
+      "name": "Oxygenated Under Eye Strips · 6 Pairs",
+      "description": "Under-eye strips with an oxygenated formula and vitamin C for a refreshing skincare ritual.\n\nClean and dry your face before applying one patch under each eye. Relax for 20 minutes, remove gently, and massage in the remaining serum. Follow with cream or lotion if desired. Each patch is for one use.",
+      "category": "Self-care",
+      "variants": [
+        {
+          "id": "71bc8cfbce10c7",
+          "name": "",
+          "sku": "7575s",
+          "image": "assets/shop/09bbbd9c1610f079.jpg",
+          "priceCents": 200,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "00b730d45945",
+      "brand": "Momofuku",
+      "name": "Original Chili Crunch",
+      "description": "Momofuku’s original spicy, crunchy chili oil adds heat, texture, and umami to everyday dishes. Three types of chilis meet crunchy garlic and shallots in a recipe developed by David Chang and the Momofuku Goods team.",
+      "category": "Pantry",
+      "variants": [
+        {
+          "id": "a469a73bad4851",
+          "name": "",
+          "sku": "MMFK-CCK-016-MCF",
+          "image": "assets/shop/bed3f86fd6809467.jpg",
+          "priceCents": 1300,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "58209094dbe8",
+      "brand": "Momofuku",
+      "name": "Mild Garlic Chili Crunch",
+      "description": "Momofuku’s garlicky take on Chili Crunch, made without the fiery kick. Crispy shallots, garlic, onions, and mild California chilis bring savory crunch and aromatic flavor.\n\nUse as a finishing oil for vegetables, eggs, noodles, pizza, marinades, or dips. Vegan and non-GMO.",
+      "category": "Pantry",
+      "variants": [
+        {
+          "id": "1303eac3ea1d3e",
+          "name": "",
+          "sku": "MMFK-CCK-046-MCF",
+          "image": "assets/shop/c0b889467fd01ce5.jpg",
+          "priceCents": 1300,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "0aded425aa3c",
+      "brand": "Momofuku",
+      "name": "Soy \u0026 Scallion Noodles · 4 Packs",
+      "description": "Four individual servings of air-dried noodles with soy and scallion sauce. Soy sauce and sesame oil bring balanced, savory flavor, and the noodles cook in three minutes.\n\nMade without artificial ingredients, with 10g of plant-based protein per serving, 0g trans fat, and 0mg cholesterol.",
+      "category": "Pantry",
+      "variants": [
+        {
+          "id": "29893012d0cb15",
+          "name": "",
+          "sku": "MMFK-NDL-201-MCF",
+          "image": "assets/shop/b68ae245fa32f922.jpg",
+          "priceCents": 1200,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "b553be376b46",
+      "brand": "Momofuku",
+      "name": "Chili Crunch Sauce",
+      "description": "The flavor of Momofuku Chili Crunch in a smooth, squeezable sauce. Miso, tamari, garlic, and sesame oil add savory depth and balanced heat.\n\nDrizzle over a finished dish, use as a glaze or dipping sauce, or spread onto a sandwich.",
+      "category": "Pantry",
+      "variants": [
+        {
+          "id": "63f4c7fe99c3d3",
+          "name": "",
+          "sku": "MMFK-SAU-002-MCF",
+          "image": "assets/shop/a2dab034e7c442aa.jpg",
+          "priceCents": 799,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "0ec92b8d1df9",
+      "brand": "Momofuku",
+      "name": "Miso Ginger Sauce",
+      "description": "A savory Momofuku sauce built around miso, soy, and ginger. Inspired by a galbi marinade, it brings umami depth and a bright ginger note to meat, fish, or roasted vegetables.\n\nMarinate for 20 minutes when you have time, or brush on near the end of cooking.",
+      "category": "Pantry",
+      "variants": [
+        {
+          "id": "538ea415721baf",
+          "name": "",
+          "sku": "MMFK-SAU-003-MCF",
+          "image": "assets/shop/c5eb7eaf675c0fba.jpg",
+          "priceCents": 799,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "bd4f4f4815d1",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Velra Beaded Eyeglass Strap",
+      "description": "A vintage-inspired beaded strap for sunglasses, reading glasses, and prescription frames. Plastic beads, alloy connectors, lobster clasps, and silicone loops keep it light and easy to wear.\n\nApproximately 70cm long. Wipe with a soft, dry cloth. Avoid harsh chemicals and store flat.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "2bd943ca929b70",
+          "name": "White",
+          "sku": "GC18-JSBSZZYJL-WHT",
+          "image": "assets/shop/d59d39d9dd25bc08.jpg",
+          "priceCents": 800,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "ea7fae4057d4",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Brovia Double-Pin Chain Brooch",
+      "description": "A pair of framed rectangular pins linked by two draped chains. Add a decorative accent to a jacket or coat, with Navy and Green options.\n\nLarge pin: 4.8 × 5.5cm. Small pin: 2 × 2.3cm. Chain span: 9.5cm. Made with polyester and metal.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "3fdf0293840930",
+          "name": "Navy",
+          "sku": "BRH165-WAS-Navy",
+          "image": "assets/shop/548b36ea098878df.jpg",
+          "priceCents": 800,
+          "stock": null,
+          "availability": "coming_soon"
+        },
+        {
+          "id": "85e7fe4ae42f10",
+          "name": "Green",
+          "sku": "BRH165-WAS-Green",
+          "image": "assets/shop/a002e328f1070973.jpg",
+          "priceCents": 800,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "912c09001d60",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Gifty Velvet Scrunchie",
+      "description": "An oversized, velvet-touch scrunchie with a soft feel and gentle hold for everyday styling. Choose Red or Yellow.\n\nApproximately 13cm across. Made from mixed materials with a velvet touch. Spot clean or hand-wash in cool water, reshape, and air dry. Avoid tumble drying and harsh detergents.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "60edf54a8829ea",
+          "name": "Red",
+          "sku": "GFT296-LFMSRHDJ-RED",
+          "image": "assets/shop/b860a7f6d3384a93.jpg",
+          "priceCents": 1000,
+          "stock": null,
+          "availability": "coming_soon"
+        },
+        {
+          "id": "3d85f1315934bd",
+          "name": "Yellow",
+          "sku": "GFT296-LFMSRHDJ-YLW",
+          "image": "assets/shop/a87d3d931a334807.jpg",
+          "priceCents": 1000,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "04aefdd63835",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Brovia Draped Heart Safety Pin Brooch",
+      "description": "The Arc-style brooch pairs an open heart with hanging chains for a decorative accent on jackets, trousers, or accessories. Available in Gold and Gray.\n\nArc dimensions: 6 × 12cm. Made with polyester and metal.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "80f0bc7079f607",
+          "name": "Arc · Gold",
+          "sku": "BRH159-WAS-ArcGold",
+          "image": "assets/shop/639187402f09d8a6.jpg",
+          "priceCents": 1000,
+          "stock": null,
+          "availability": "coming_soon"
+        },
+        {
+          "id": "c76960e7beadcf",
+          "name": "Arc · Gray",
+          "sku": "BRH159-WAS-ArcGray",
+          "image": "assets/shop/59c35cb1ac826ba1.jpg",
+          "priceCents": 1000,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "2cf086749d51",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Velra Colorful Eyeglass Chain",
+      "description": "A colorful acrylic chain with alloy lobster clasps and silicone loops for sunglasses, reading glasses, or prescription frames. Colors are randomly mixed, so each chain may look a little different.\n\nApproximately 74cm long. Spot clean with a soft, damp cloth and avoid prolonged contact with harsh chemicals.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "6bfa713d709126",
+          "name": "Color 204",
+          "sku": "GC32-QZ2211G225-204",
+          "image": "assets/shop/dad5ad8d7e5424c6.jpg",
+          "priceCents": 1200,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "61ea9962b9a9",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Beau Floral Tassel Hair Clip",
+      "description": "White and deep red blossoms sit alongside green leaves and warm-toned beads. Fine chain tassels with red bead accents hang beneath the floral cluster, supported by a duckbill-style hair clip.\n\nDimensions: 6.1cm. Made with polyester and metal.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "4b3ef2e73854bc",
+          "name": "Red \u0026 white",
+          "sku": "HC4953-WAS-REDWHITE",
+          "image": "assets/shop/3a3f0b6784457678.jpg",
+          "priceCents": 1400,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "15a6d76e3d20",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Camerow Mirror \u0026 Comb",
+      "description": "A compact mirror and comb in one lightweight acetate tool. Keep it in a small bag or pocket for quick touch-ups while traveling or out for the day. Available in Brown and Blue.\n\nLength: 10cm. Wipe with a damp cloth and mild soap, then dry completely. Avoid drops and heavy impact.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "108a6e1bde4076",
+          "name": "Brown",
+          "sku": "CB21-JDJD-151-BRN",
+          "image": "assets/shop/a12a689249bc346c.jpg",
+          "priceCents": 1600,
+          "stock": null,
+          "availability": "coming_soon"
+        },
+        {
+          "id": "18d309b5962eca",
+          "name": "Blue",
+          "sku": "CB21-JDJD-151-BLU",
+          "image": "assets/shop/34942786b4361223.jpg",
+          "priceCents": 1600,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "6866123ee320",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Mirroray Easel Tabletop Mirror",
+      "description": "A small square mirror with a raised floral and scroll border and a folding easel support. Set it on a vanity, desk, or bathroom counter for makeup checks and detail work.\n\nDimensions: 8 × 8cm. Made with polyester and metal. Gold finish.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "f73dbcb4e23b94",
+          "name": "Gold",
+          "sku": "MR675-WAS-Gold",
+          "image": "assets/shop/5aed8c5aa959f3a9.jpg",
+          "priceCents": 1800,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "e52c9f6ac130",
+      "brand": "WEST AUSSIE SUPPLIES",
+      "name": "Mirroray Double-Sided Hand Mirror",
+      "description": "A compact, shell-shaped hand mirror with a glass viewing surface on each side. Its slim profile is easy to hold for makeup application or quick touch-ups at home and on the go. Choose Gold or Silver.\n\nMirror dimensions: 7.5 × 5cm (3 × 2 inches).",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "be21507f4ba38b",
+          "name": "Gold",
+          "sku": "MR40-FXHZJ-GLD",
+          "image": "assets/shop/f371df3d0797a6f4.jpg",
+          "priceCents": 2000,
+          "stock": null,
+          "availability": "coming_soon"
+        },
+        {
+          "id": "2e67dde83b5da1",
+          "name": "Silver",
+          "sku": "MR40-FXHZJ-SLE",
+          "image": "assets/shop/230981fb404e5ff7.jpg",
+          "priceCents": 2000,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "2529e0a36516",
+      "brand": "Kismet Nomade",
+      "name": "The Gilded Spur Beaded Capelet",
+      "description": "A handcrafted statement capelet from Kismet Nomade’s Western Luxe collection. Smoky charcoal mesh carries antique gold beadwork, subtle silver accents, and floral and paisley motifs. A high embellished collar, scalloped hem, and long gold beaded fringe create a dramatic finish.\n\nOne size. Hook-and-eye closure. Handmade in India. Layer over a dress, jumpsuit, or denim for special occasions.",
+      "category": "Clothing",
+      "variants": [
+        {
+          "id": "aba7e9b6d98c20",
+          "name": "",
+          "sku": "KN-CP050-BLKGLD",
+          "image": "assets/shop/4aafc821532ec6d5.jpg",
+          "priceCents": 17800,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    },
+    {
+      "id": "85e50d93c7cd",
+      "brand": "Kismet Nomade",
+      "name": "The Elowen Botanical Fringe Cape",
+      "description": "Hand-beaded florals, scrolling leaves, and iridescent accents cover smoky charcoal mesh in antique gold, ivory, pale blue, blush, and olive. A high embellished neckline, scalloped edge, and long gold beaded fringe give this Kismet Nomade cape its distinctive shape and movement.\n\nOne size. Hook-and-eye closure can be worn at the front or back. Handmade in India, with subtle variations in each piece.\n\nA protective storage bag is included. Store flat to protect the beadwork and fringe from stretching or snagging.",
+      "category": "Clothing",
+      "variants": [
+        {
+          "id": "6ddf988a0e4373",
+          "name": "",
+          "sku": "KN-CP028-GLDBRZ",
+          "image": "assets/shop/d6451fa91655f2a2.jpg",
+          "priceCents": 19800,
+          "stock": null,
+          "availability": "coming_soon"
+        }
+      ]
+    }
+  ]
+}
+  </script>
   <div id="root"></div>
   <script>
     (function(){
@@ -138,7 +550,7 @@
     })();
   </script>
   <script type="text/babel" src="tweaks-panel.jsx"></script>
-  <script type="text/babel" src="retail.jsx?v=8"></script>
+  <script type="text/babel" src="retail.jsx?v=9"></script>
   <script src="/booking-notice.js?v=6"></script>
 </body>
 </html>

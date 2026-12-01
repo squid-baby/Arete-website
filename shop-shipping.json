@@ -1,0 +1,233 @@
+{
+  "enabled": false,
+  "origin": {
+    "name": "Areté Float + Wellness",
+    "street1": "213 E. Braxton Foushee St",
+    "city": "Carrboro",
+    "state": "NC",
+    "zip": "27510",
+    "country": "US"
+  },
+  "weightsOz": {
+    "e6f156c896ecae": {
+      "value": 32.0,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": "2.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": null,
+      "reviewReason": "The 8-pack is listed at 2 lb while another 8-pack is 2 oz. Confirm the retail-unit weight on the scale before quoting postage."
+    },
+    "6010d73402e122": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "742f20519808c0": {
+      "value": 5.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "5.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "71bc8cfbce10c7": {
+      "value": 1.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "a469a73bad4851": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": null,
+      "basis": "supplier item weight; packing added separately",
+      "reviewReason": "No weight in the Faire order export. Weigh one complete retail unit before quoting postage."
+    },
+    "1303eac3ea1d3e": {
+      "value": 6.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "6.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "29893012d0cb15": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": null,
+      "basis": "supplier item weight; packing added separately",
+      "reviewReason": "No weight in the Faire order export. Weigh one complete retail unit before quoting postage."
+    },
+    "63f4c7fe99c3d3": {
+      "value": 12.1,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "12.1 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "538ea415721baf": {
+      "value": 12.8,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "12.8 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "2bd943ca929b70": {
+      "value": 0.36,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "10.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "3fdf0293840930": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "14 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.01 kg field."
+    },
+    "85e7fe4ae42f10": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "14 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.01 kg field."
+    },
+    "60edf54a8829ea": {
+      "value": 0.89,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "25.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "3d85f1315934bd": {
+      "value": 0.89,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "25.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "80f0bc7079f607": {
+      "value": 0.75,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "11-21 g",
+      "note": "Uses the upper end of the supplier range; the export rounds to 0.01 kg."
+    },
+    "c76960e7beadcf": {
+      "value": 0.75,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "11-21 g",
+      "note": "Uses the upper end of the supplier range; the export rounds to 0.01 kg."
+    },
+    "6bfa713d709126": {
+      "value": 1.77,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "50.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "4b3ef2e73854bc": {
+      "value": 0.82,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.02 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "23 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.02 kg field."
+    },
+    "108a6e1bde4076": {
+      "value": 0.92,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "26.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "18d309b5962eca": {
+      "value": 0.92,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "26.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "f73dbcb4e23b94": {
+      "value": 3.06,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "86.6 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "be21507f4ba38b": {
+      "value": 3.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "88.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "2e67dde83b5da1": {
+      "value": 3.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "88.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "aba7e9b6d98c20": {
+      "value": 32.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6ddf988a0e4373": {
+      "value": 48.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    }
+  },
+  "rules": [],
+  "allowedServices": [],
+  "weightPolicy": {
+    "source": "Faire supplier weights approved by Jen",
+    "acceptedOn": "2026-12-01",
+    "scaleAvailable": true,
+    "packingAddedSeparately": true,
+    "measurementGuidance": "https://www.faire.com/support/articles/360006829831?section=9"
+  }
+}

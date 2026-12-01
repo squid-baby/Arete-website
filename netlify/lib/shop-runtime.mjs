@@ -1,0 +1,19 @@
+import { getStore } from "@netlify/blobs";
+import Stripe from "stripe";
+import { readFile } from "node:fs/promises";
+import { createShopService, loadCatalog } from "./shop-service.mjs";
+import { catalogForContext } from "./shop-core.mjs";
+
+let service;
+export async function shopRuntime() {
+  if (!service) {
+    const env = process.env;
+    const catalog = catalogForContext(await loadCatalog(), env);
+    const shippingConfig = JSON.parse(await readFile("shop-shipping.json", "utf8"));
+    const mode = env.SHOP_MODE === "live" && env.CONTEXT === "production" ? "live" : "test";
+    const store = getStore({ name: `arete-retail-${mode}`, consistency: "strong" });
+    const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { maxNetworkRetries: 2, timeout: 15000 }) : null;
+    service = createShopService({ catalog, shippingConfig, store, stripe, env });
+  }
+  return service;
+}

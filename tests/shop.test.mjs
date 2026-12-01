@@ -1,0 +1,326 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import Stripe from "stripe";
+import { readFile } from "node:fs/promises";
+import { catalogForContext } from "../netlify/lib/shop-core.mjs";
+
+test("sandbox checkout can open in an approved preview without opening production", () => {
+  const source = { checkoutEnabled: false, products: [] };
+  const testSettings = { SHOP_MODE: "test", SHOP_CHECKOUT_ENABLED: "1", CONTEXT: "deploy-preview" };
+  assert.equal(catalogForContext(source, testSettings).checkoutEnabled, true);
+  for (const override of [{ CONTEXT: "production" }, { CONTEXT: undefined }, { SHOP_MODE: "live" }, { SHOP_CHECKOUT_ENABLED: "0" }]) assert.equal(catalogForContext(source, { ...testSettings, ...override }).checkoutEnabled, false);
+  assert.equal(source.checkoutEnabled, false);
+});
+import { emptyStock, inventoryDeductions, reviewInventory, normalizeCart, quoteCart, reserveStock, attachSession, settleSession, updateInventory, signQuote, readQuote, cartHash } from "../netlify/lib/shop-core.mjs";
+import { createShopService, loadCatalog } from "../netlify/lib/shop-service.mjs";
+
+const catalog = { checkoutEnabled: true, products: [
+  { id: "patches", name: "Eye patches", brand: "Test", category: "Self-care", variants: [{ id: "patch-blue", name: "Blue", sku: "PATCH1", image: "assets/shop/test.jpg", priceCents: 1399, stock: null, availability: "coming_soon" }] },
+  { id: "sauce", name: "Sauce", brand: "Test", category: "Pantry", variants: [{ id: "sauce-mild", name: "Mild", sku: "SAUCE1", image: "assets/shop/test2.jpg", priceCents: 799, stock: null, availability: "coming_soon" }] },
+] };
+const memberCode = "PRIVATE_TEST_MEMBER_CODE";
+const env = { SHOP_MODE: "test", SHOP_ORIGIN: "https://preview.example.com", STRIPE_SECRET_KEY: "sk_test_not_a_real_key", STRIPE_WEBHOOK_SECRET: "whsec_test_only", STRIPE_EXPECTED_ACCOUNT: "acct_approved", SHOP_ADMIN_KEY: "test-only-stock-key-at-least-32-characters", SHOP_CHECKOUT_ENABLED: "1", SHOP_TAX_READY: "1", SHOP_FOOD_TAX_CODE: "txcd_40060003", SHOP_MEMBER_CODE: memberCode, SHOP_MEMBER_COUPON_ID: "coupon_test" };
+const time = 1806600000000;
+const attempt = "attempt_test_000000000001";
+const body = (extra = {}) => ({ items: [{ variantId: "patch-blue", quantity: 1 }], fulfillment: "pickup", attemptId: attempt, ...extra });
+const address = { name: "Preview Customer", street1: "123 Example St", street2: "", city: "Carrboro", state: "NC", zip: "27510", country: "US" };
+
+// This implements the storage service's conditional writes, including conflicts.
+// Separate copies on reads are essential to exercise real simultaneous shoppers.
+function memoryStore(initial) {
+  let value = initial ? structuredClone(initial) : null;
+  let version = initial ? 1 : 0;
+  return {
+    async getWithMetadata() { return value ? { data: structuredClone(value), etag: String(version) } : null; },
+    async setJSON(key, data, options) {
+      if ((options.onlyIfNew && value) || (options.onlyIfMatch && options.onlyIfMatch !== String(version))) return { modified: false };
+      value = structuredClone(data); version++;
+      return { modified: true, etag: String(version) };
+    },
+    read: () => structuredClone(value),
+  };
+}
+function stocked(amount = 6) { const data = emptyStock(catalog); for (const id of Object.keys(data.available)) { data.available[id] = amount; data.boulevardOnHand[id] = amount + 1; } return data; }
+function sessionFor(reservation, extra = {}) {
+  return { id: "cs_test_order1", metadata: { shop: "arete-retail", attemptId: attempt, fulfillment: reservation.fulfillment }, currency: "usd", amount_subtotal: reservation.subtotalCents, amount_total: reservation.subtotalCents - reservation.discountCents + reservation.shippingCents, total_details: { amount_shipping: reservation.shippingCents }, status: "open", payment_status: "unpaid", ...extra };
+}
+function harness(options = {}) {
+  const store = options.store || memoryStore(stocked());
+  const calls = { accounts: 0, sessions: [], customers: [], retrieves: [], coupons: [] };
+  const sessions = new Map();
+  const sdk = new Stripe("sk_test_not_a_real_key");
+  const stripe = {
+    accounts: { retrieve: async () => { calls.accounts++; return { id: options.account || "acct_approved" }; } },
+    coupons: { retrieve: async (id) => { calls.coupons.push(id); return options.coupon || { valid: true, percent_off: 10 }; } },
+    customers: { create: async (params, config) => { calls.customers.push({ params, config }); return { id: "cus_preview" }; } },
+    checkout: { sessions: {
+      create: async (params, config) => {
+        calls.sessions.push({ params, config });
+        const session = { id: `cs_test_order${calls.sessions.length}`, metadata: params.metadata, currency: "usd", amount_subtotal: params.line_items.reduce((sum, line) => sum + line.price_data.unit_amount * line.quantity, 0), amount_total: 1500, total_details: { amount_shipping: params.shipping_options?.[0].shipping_rate_data.fixed_amount.amount || 0 }, url: "https://checkout.stripe.com/c/pay/cs_test_preview", status: "open", payment_status: "unpaid" };
+        sessions.set(session.id, session); return session;
+      },
+      retrieve: async (id) => { calls.retrieves.push(id); if (!sessions.has(id)) throw new Error("Unknown fixture session"); return structuredClone(sessions.get(id)); },
+    } },
+    webhooks: sdk.webhooks,
+  };
+  const settings = { ...env, ...options.env };
+  const service = createShopService({ catalog: options.catalog || catalog, store, stripe, env: settings, shippingConfig: options.shippingConfig, fetchImpl: options.fetchImpl, preview: options.preview || false, now: () => options.time || time });
+  async function request(action, data, { method = "POST", headers = {}, allowCheckout = action === "checkout" } = {}) {
+    return service.handle(new Request(`${settings.SHOP_ORIGIN}/.netlify/functions/shop?action=${action}`, { method, headers: { "content-type": "application/json", origin: settings.SHOP_ORIGIN, ...headers }, ...(["GET", "HEAD"].includes(method) ? {} : { body: JSON.stringify(data) }) }), { allowCheckout });
+  }
+  return { ...service, request, store, calls, sessions, stripe, settings };
+}
+
+test("cart totals use catalogue prices and validate quantities and identities", () => {
+  const lines = normalizeCart([{ variantId: "patch-blue", quantity: 2, priceCents: 1 }, { variantId: "patch-blue", quantity: 1 }], catalog);
+  assert.equal(lines.length, 1); assert.equal(lines[0].priceCents, 1399); assert.equal(lines[0].quantity, 3);
+  for (const items of [[], [{ variantId: "unknown", quantity: 1 }], [{ variantId: "patch-blue", quantity: -1 }], [{ variantId: "patch-blue", quantity: 1.5 }], [{ variantId: "patch-blue", quantity: 21 }], [{ variantId: "patch-blue", quantity: 20 }, { variantId: "patch-blue", quantity: 1 }]]) assert.throws(() => normalizeCart(items, catalog));
+});
+
+test("member code gives 10% off merchandise and rejects an unknown code", () => {
+  const quote = quoteCart(body({ memberCode: ` ${memberCode.toLowerCase()} ` }), catalog, env);
+  assert.equal(quote.discountCents, 140); assert.equal(quote.merchandiseCents, 1259);
+  assert.throws(() => quoteCart(body({ memberCode: "wrong" }), catalog, env), /wasn’t recognized/);
+  assert.throws(() => quoteCart(body({ fulfillment: "teleport" }), catalog, env));
+});
+
+test("simultaneous shoppers cannot both reserve the last unit", async () => {
+  const store = memoryStore(stocked(1)); const quote = quoteCart(body(), catalog, env);
+  const results = await Promise.allSettled([reserveStock(store, catalog, quote, attempt, time), reserveStock(store, catalog, quote, "attempt_test_000000000002", time)]);
+  assert.equal(results.filter((entry) => entry.status === "fulfilled").length, 1);
+  assert.equal(results.find((entry) => entry.status === "rejected").reason.status, 409);
+  assert.equal(store.read().available["patch-blue"], 0);
+});
+
+test("retrying checkout reserves once and does not accept a changed bag", async () => {
+  const store = memoryStore(stocked(3)); const quote = quoteCart(body(), catalog, env);
+  await Promise.all([reserveStock(store, catalog, quote, attempt, time), reserveStock(store, catalog, quote, attempt, time)]);
+  assert.equal(store.read().available["patch-blue"], 2);
+  await assert.rejects(reserveStock(store, catalog, quoteCart(body({ items: [{ variantId: "patch-blue", quantity: 2 }] }), catalog, env), attempt, time), /bag changed/);
+});
+
+test("confirmed payments and repeated events use stock only once", async () => {
+  const store = memoryStore(stocked(2));
+  const { result } = await reserveStock(store, catalog, quoteCart(body(), catalog, env), attempt, time);
+  await attachSession(store, catalog, attempt, "cs_test_order1");
+  const paid = sessionFor(result, { payment_status: "paid", status: "complete" });
+  await settleSession(store, catalog, paid, time); await settleSession(store, catalog, paid, time + 1);
+  await settleSession(store, catalog, { ...paid, payment_status: "unpaid", status: "expired" }, time + 2);
+  assert.equal(store.read().available["patch-blue"], 1); assert.equal(store.read().reservations[attempt].status, "paid");
+  assert.equal(store.read().reservations[attempt].paidAt, time);
+});
+
+test("unpaid completion is not a sale; confirmed expiry restores stock only once", async () => {
+  const store = memoryStore(stocked(2));
+  const { result } = await reserveStock(store, catalog, quoteCart(body(), catalog, env), attempt, time);
+  const session = sessionFor(result, { status: "complete" });
+  await settleSession(store, catalog, session, time);
+  assert.equal(store.read().reservations[attempt].status, "reserved");
+  await settleSession(store, catalog, { ...session, status: "expired" }, time);
+  await settleSession(store, catalog, { ...session, status: "expired" }, time);
+  assert.equal(store.read().available["patch-blue"], 2);
+  await assert.rejects(settleSession(store, catalog, { ...session, payment_status: "paid" }, time), /stock review/);
+});
+
+test("a mismatched session or changed payment totals cannot settle an order", async () => {
+  const store = memoryStore(stocked());
+  const { result } = await reserveStock(store, catalog, quoteCart(body(), catalog, env), attempt, time);
+  await attachSession(store, catalog, attempt, "cs_test_order1");
+  await assert.rejects(settleSession(store, catalog, sessionFor(result, { id: "cs_test_other", payment_status: "paid" })), /Unknown/);
+  await assert.rejects(settleSession(store, catalog, sessionFor(result, { amount_subtotal: 1, payment_status: "paid" })), /totals/);
+  assert.equal(store.read().reservations[attempt].status, "reserved");
+});
+
+test("signed shipping prices reject tampering, expiry, and a different bag", async () => {
+  const payload = { address, cartHash: cartHash(quoteCart(body(), catalog, env).lines), amountCents: 700, rateId: "rate_test", label: "USPS Ground Advantage", expiresAt: time + 1000 };
+  const token = signQuote(payload, env.SHOP_ADMIN_KEY);
+  assert.deepEqual(readQuote(token, env.SHOP_ADMIN_KEY, time), payload);
+  assert.throws(() => readQuote(`${token}x`, env.SHOP_ADMIN_KEY, time));
+  assert.throws(() => readQuote(token, env.SHOP_ADMIN_KEY, time + 1001), /expired/);
+  const h = harness();
+  assert.equal((await h.request("quote", body({ fulfillment: "shipping", shippingToken: token, items: [{ variantId: "patch-blue", quantity: 2 }] }))).status, 400);
+  const response = await h.request("quote", body({ fulfillment: "shipping", shippingToken: token, memberCode }));
+  const result = await response.json();
+  assert.equal(result.discountCents, 140); assert.equal(result.shippingCents, 700); assert.equal(result.totalBeforeTaxCents, 1959);
+});
+
+test("private stock access requires the key and rejects stale daily adjustments", async () => {
+  const h = harness();
+  assert.equal((await h.request("inventory", null, { method: "GET" })).status, 401);
+  assert.equal((await harness({ env: { SHOP_ADMIN_KEY: undefined } }).request("inventory", null, { method: "GET", headers: { authorization: "Bearer undefined" } })).status, 401);
+  const headers = { authorization: `Bearer ${env.SHOP_ADMIN_KEY}` };
+  const current = await (await h.request("inventory", null, { method: "GET", headers })).json();
+  await reserveStock(h.store, catalog, quoteCart(body(), catalog, env), attempt, time);
+  const stale = await h.request("inventory", { etag: current.etag, boulevardOnHand: { "patch-blue": 10 } }, { method: "PUT", headers });
+  assert.equal(stale.status, 409); assert.equal(h.store.read().available["patch-blue"], 5);
+  const latest = await h.store.getWithMetadata();
+  await updateInventory(h.store, catalog, { etag: latest.etag, boulevardOnHand: { "patch-blue": 5 } }, time);
+  assert.equal(h.store.read().available["patch-blue"], 3); assert.equal(h.store.read().checkedAt, new Date(time).toISOString());
+});
+
+test("preview, missing setup, and nonproduction live configuration cannot take payments", async () => {
+  for (const options of [{ preview: true }, { catalog: { ...catalog, checkoutEnabled: false } }, { env: { SHOP_TAX_READY: "0" } }, { env: { STRIPE_WEBHOOK_SECRET: "" } }, { env: { SHOP_MODE: "live", STRIPE_SECRET_KEY: "sk_live_not_a_real_key", CONTEXT: "deploy-preview", SHOP_ORIGIN: "https://floatarete.com" } }]) {
+    const h = harness(options); const response = await h.request("checkout", body());
+    assert.equal(response.status, 503); assert.equal(h.calls.sessions.length, 0); assert.equal(h.store.read().available["patch-blue"], 6);
+  }
+});
+
+test("daily checks distinguish reserved items from paid orders already recorded in Boulevard", async () => {
+  const store = memoryStore(stocked(4));
+  const { result } = await reserveStock(store, catalog, quoteCart(body({ items: [{ variantId: "patch-blue", quantity: 2 }] }), catalog, env), attempt, time);
+  assert.deepEqual(inventoryDeductions(store.read()), { held: { "patch-blue": 2 }, paidNotRecorded: {} });
+  await settleSession(store, catalog, sessionFor(result, { payment_status: "paid", status: "complete" }), time);
+  assert.deepEqual(inventoryDeductions(store.read()), { held: {}, paidNotRecorded: { "patch-blue": 2 } });
+  const snapshot = await store.getWithMetadata();
+  await updateInventory(store, catalog, { etag: snapshot.etag, boulevardOnHand: { "patch-blue": 3 }, boulevardRecordedOrders: [attempt] }, time);
+  assert.deepEqual(inventoryDeductions(store.read()), { held: {}, paidNotRecorded: {} });
+  assert.equal(store.read().available["patch-blue"], 2); // Recording does not restock a sale.
+  await assert.rejects(updateInventory(store, catalog, { etag: (await store.getWithMetadata()).etag, boulevardOnHand: { "patch-blue": 3 }, boulevardRecordedOrders: ["unknown"] }, time), /confirmed paid/);
+});
+
+test("daily stock keeps one of each option in store and never makes unknown stock sellable", () => {
+  for (const [onHand, expected] of [[5,4], [2,1], [1,0], [0,0], [-4,0], [null,0]]) {
+    const rows = reviewInventory(emptyStock(catalog), catalog, { etag: "new", boulevardOnHand: { "patch-blue": onHand, "sauce-mild": 2 } });
+    assert.equal(rows[0].onlineAvailable, expected); assert.equal(rows[0].buffer, 1); assert.equal(rows[1].onlineAvailable, 1);
+  }
+});
+
+test("inventory previews do not change stock and applying the same count never subtracts the buffer twice", async () => {
+  const h = harness(); const headers = { authorization: `Bearer ${env.SHOP_ADMIN_KEY}` };
+  const proposal = { etag: "1", boulevardOnHand: { "patch-blue": 5 } };
+  const preview = await (await h.request("inventory", proposal, { headers })).json();
+  assert.equal(preview.previewOnly, true); assert.equal(preview.rows[0].onlineAvailable, 4); assert.equal(h.store.read().available["patch-blue"], 6);
+  assert.equal((await h.request("inventory", proposal, { method: "PUT", headers })).status, 200);
+  assert.equal(h.store.read().available["patch-blue"], 4);
+  proposal.etag = (await h.store.getWithMetadata()).etag;
+  await h.request("inventory", proposal, { method: "PUT", headers });
+  assert.equal(h.store.read().available["patch-blue"], 4);
+  assert.equal((await h.request("inventory", { etag: proposal.etag, available: { "patch-blue": 50 } }, { method: "PUT", headers })).status, 409);
+  assert.equal((await h.request("inventory", { etag: (await h.store.getWithMetadata()).etag, available: { "patch-blue": 50 } }, { method: "PUT", headers })).status, 400);
+});
+
+test("unpaid checkout expiry cannot put the store buffer back on sale after an in-store sale", async () => {
+  const store = memoryStore(stocked(2));
+  const { result } = await reserveStock(store, catalog, quoteCart(body({ items: [{ variantId: "patch-blue", quantity: 2 }] }), catalog, env), attempt, time);
+  await updateInventory(store, catalog, { etag: (await store.getWithMetadata()).etag, boulevardOnHand: { "patch-blue": 2 } }, time);
+  await settleSession(store, catalog, sessionFor(result, { status: "expired" }), time);
+  assert.equal(store.read().available["patch-blue"], 1);
+  await updateInventory(store, catalog, { etag: (await store.getWithMetadata()).etag, boulevardOnHand: { "patch-blue": 1 } }, time);
+  assert.equal(store.read().available["patch-blue"], 0);
+});
+
+test("cross-site requests and the generic checkout route cannot bypass protections", async () => {
+  const h = harness();
+  assert.equal((await h.request("checkout", body(), { allowCheckout: false })).status, 405);
+  assert.equal((await h.request("checkout", body(), { headers: { origin: "https://other.example.com" } })).status, 403);
+  assert.equal(h.calls.sessions.length, 0);
+});
+
+test("a different Stripe merchant is refused before any stock reservation", async () => {
+  const h = harness({ account: "acct_wrong_merchant" });
+  assert.equal((await h.request("checkout", body())).status, 503);
+  assert.equal(h.calls.sessions.length, 0); assert.equal(h.store.read().available["patch-blue"], 6);
+});
+
+test("checkout uses server prices, the private 10% coupon, and an idempotent session", async () => {
+  const h = harness(); const request = body({ memberCode, items: [{ variantId: "patch-blue", quantity: 2, priceCents: 1 }] });
+  assert.equal((await h.request("checkout", request)).status, 200);
+  assert.equal((await h.request("checkout", request)).status, 200);
+  assert.equal(h.calls.sessions.length, 1); assert.equal(h.store.read().available["patch-blue"], 4);
+  const { params, config } = h.calls.sessions[0];
+  assert.equal(params.line_items[0].price_data.unit_amount, 1399); assert.equal(params.line_items[0].quantity, 2);
+  assert.equal(params.ui_mode, "hosted_page"); assert.equal(params.automatic_tax.enabled, true);
+  assert.deepEqual(params.discounts, [{ coupon: "coupon_test" }]); assert.equal(params.allow_promotion_codes, undefined);
+  assert.equal(params.shipping_options, undefined); assert.equal(config.idempotencyKey, `arete-checkout-${attempt}`);
+  assert.equal(h.calls.customers[0].params.shipping.address.postal_code, "27510");
+  assert.equal(h.calls.customers[0].params.metadata.fulfillment, "pickup");
+  assert.equal(params.name_collection.individual.enabled, true);
+  assert.equal(params.expires_at, Math.floor(time / 1000) + 31 * 60);
+});
+
+test("a wrongly configured coupon or unconfirmed food tax category blocks checkout", async () => {
+  for (const coupon of [{ valid: false, percent_off: 10 }, { valid: true, percent_off: 20 }, { valid: true, percent_off: 10, applies_to: { products: ["other"] } }]) {
+    const h = harness({ coupon }); assert.equal((await h.request("checkout", body({ memberCode }))).status, 503); assert.equal(h.calls.sessions.length, 0);
+  }
+  const h = harness({ env: { SHOP_FOOD_TAX_CODE: "" } });
+  assert.equal((await h.request("checkout", body({ items: [{ variantId: "sauce-mild", quantity: 1 }] }))).status, 503);
+});
+
+test("shipping quotes require accepted item weights and use only carrier rate requests", async () => {
+  const shippingConfig = { enabled: true, origin: { street1: "213 E Braxton Foushee St", city: "Carrboro", state: "NC", zip: "27510", country: "US" }, weightsOz: { "patch-blue": { value: 2.2, verified: true }, "sauce-mild": { value: 10, verified: true } }, rules: [{ maxUnits: 4, categories: ["Self-care", "Pantry"], lengthIn: 8, widthIn: 6, heightIn: 4, packingOz: 2 }], allowedServices: [] };
+  const requests = [];
+  const fetchImpl = async (url, options) => {
+    requests.push({ url, options });
+    return new Response(JSON.stringify({ rates: [
+      { object_id: "rate_expensive", amount: "10.00", currency: "USD", provider: "UPS", servicelevel: { name: "Ground", token: "ups_ground" } },
+      { object_id: "rate_wrong_currency", amount: "1.00", currency: "EUR", provider: "X", servicelevel: { name: "X" } },
+      { object_id: "rate_cheaper", amount: "6.75", currency: "USD", provider: "USPS", servicelevel: { name: "Ground Advantage", token: "usps_ground_advantage" }, estimated_days: 3 },
+    ] }), { status: 200 });
+  };
+  const h = harness({ shippingConfig, fetchImpl, env: { SHIPPO_API_KEY: "shippo_test_not_real" } });
+  const response = await h.request("shipping", body({ address })); assert.equal(response.status, 200);
+  const result = await response.json(); assert.equal(result.rates.length, 2); assert.equal(result.rates[0].amountCents, 675);
+  assert.equal(requests[0].url, "https://api.goshippo.com/shipments/");
+  const submitted = JSON.parse(requests[0].options.body); assert.equal(submitted.parcels[0].weight, "5"); assert.equal(submitted.async, false);
+  const checkout = await h.request("checkout", body({ fulfillment: "shipping", shippingToken: result.rates[0].token, address: { ...address, street1: "Do not use this" } }));
+  assert.equal(checkout.status, 200);
+  assert.equal(h.calls.customers[0].params.shipping.address.line1, address.street1);
+  assert.equal(h.calls.sessions[0].params.shipping_address_collection, undefined);
+  assert.equal(h.calls.sessions[0].params.shipping_options[0].shipping_rate_data.fixed_amount.amount, 675);
+  assert.equal(JSON.stringify(h.store.read()).includes(address.street1), false);
+  assert.equal(requests.length, 1); // No label purchase or transaction endpoint.
+  const unmeasured = structuredClone(shippingConfig); unmeasured.weightsOz["patch-blue"].verified = false;
+  assert.equal((await harness({ shippingConfig: unmeasured, fetchImpl, env: { SHIPPO_API_KEY: "shippo_test_not_real" } }).request("shipping", body({ address }))).status, 503);
+  assert.equal(requests.length, 1);
+});
+
+test("Faire weight inputs retain sources, cover every option, and keep incomplete shipping closed", async () => {
+  const config = JSON.parse(await readFile(new URL('../shop-shipping.json', import.meta.url), 'utf8'));
+  const data = await loadCatalog();
+  const ids = data.products.flatMap((product) => product.variants.map((variant) => variant.id));
+  assert.deepEqual(Object.keys(config.weightsOz).sort(), ids.sort());
+  assert.equal(config.enabled, false); assert.equal(config.weightPolicy.scaleAvailable, true);
+  assert.equal(Object.values(config.weightsOz).filter((entry) => entry.verified).length, 22);
+  assert.equal(Object.values(config.weightsOz).filter((entry) => entry.listedWeight).length, 23);
+  assert.equal(config.weightsOz['e6f156c896ecae'].value, 32);
+  assert.equal(config.weightsOz['e6f156c896ecae'].verified, false);
+  assert.equal(config.weightsOz['a469a73bad4851'].value, null);
+  assert.equal(config.weightsOz['29893012d0cb15'].value, null);
+  assert.equal(config.weightsOz['aba7e9b6d98c20'].value, 32);
+  assert.equal(config.weightsOz['6ddf988a0e4373'].value, 48);
+  assert.equal(config.weightsOz['3fdf0293840930'].value, 0.5);
+  for (const entry of Object.values(config.weightsOz)) if (entry.verified) { assert.ok(entry.value > 0); assert.match(entry.source, /^faire/); }
+});
+
+test("the signed Stripe webhook confirms payments even while new checkout is paused", async () => {
+  const h = harness(); await h.request("checkout", body());
+  const session = h.sessions.get("cs_test_order1"); session.payment_status = "paid"; session.status = "complete";
+  const paused = harness({ store: h.store, env: { SHOP_CHECKOUT_ENABLED: "0" } }); paused.sessions.set(session.id, session);
+  const payload = JSON.stringify({ id: "evt_test", type: "checkout.session.completed", data: { object: { id: session.id, metadata: session.metadata } } });
+  const signature = h.stripe.webhooks.generateTestHeaderString({ payload, secret: env.STRIPE_WEBHOOK_SECRET });
+  const makeRequest = (value) => new Request("https://preview.example.com/.netlify/functions/stripe-webhook", { method: "POST", headers: { "stripe-signature": value }, body: payload });
+  assert.equal((await paused.webhook(makeRequest("invalid"))).status, 400);
+  assert.equal((await paused.webhook(makeRequest(signature))).status, 200);
+  assert.equal((await paused.webhook(makeRequest(signature))).status, 200);
+  assert.equal(h.store.read().reservations[attempt].status, "paid"); assert.equal(h.store.read().available["patch-blue"], 5);
+});
+
+test("clock expiry alone never restores an uncertain checkout reservation", async () => {
+  const store = memoryStore(stocked(1)); await reserveStock(store, catalog, quoteCart(body(), catalog, env), attempt, time - 2 * 60 * 60 * 1000);
+  const h = harness({ store }); const response = await h.request("catalog", null, { method: "GET" });
+  assert.equal(response.status, 200); assert.equal(h.store.read().available["patch-blue"], 0); assert.equal(h.calls.retrieves.length, 0);
+});
+
+test("public catalogue contains no member code, stock key, or customer records", async () => {
+  const h = harness(); const text = await (await h.request("catalog", null, { method: "GET" })).text();
+  assert.equal(text.includes(memberCode), false); assert.equal(text.includes(env.SHOP_ADMIN_KEY), false); assert.equal(text.includes("reservations"), false);
+});
+
+test("the imported Faire catalogue has real images and leaves checkout closed", async () => {
+  const data = await loadCatalog();
+  assert.equal(data.checkoutEnabled, false); assert.equal(data.products.length, 20);
+  const variants = data.products.flatMap((product) => product.variants);
+  assert.equal(variants.length, 25); assert.equal(new Set(variants.map((variant) => variant.id)).size, 25);
+  assert.equal(data.products.some((product) => /rogue/i.test(product.brand)), false);
+  for (const variant of variants) { assert.ok(variant.priceCents > 0); assert.match(variant.image, /^assets\/shop\/[a-f0-9]+\.jpg$/); assert.equal(variant.stock, null); }
+});
