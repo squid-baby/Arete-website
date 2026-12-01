@@ -622,3 +622,11 @@
   max-width: 460px;
   min-height: 480px;
 }
+
+/* ---------- Massage rate effective date ---------- */
+.massage-rate-date {
+  margin-top: 20px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
