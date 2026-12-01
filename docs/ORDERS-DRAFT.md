@@ -51,7 +51,7 @@ Other Netlify values:
 
 ## Verification completed
 
-- 237 full-suite checks passed, including 17 focused order/email tests; production build passed; `git diff --check` and browser script syntax checks passed.
+- 238 full-suite checks passed, including 18 focused order/email tests; production build passed; `git diff --check` and browser script syntax checks passed.
 - Browser sample shipping controls and email layouts checked. Preview shipping example matches the approved $10 policy.
 - Ran `scripts/email-delivery-preview.mjs` as a loopback-only delivery harness on port 8878, using the real orderTools adapter, actual restricted Resend key, and actual shared templates. Key held only in process memory, entered through a password form, never printed or saved. All four sample requests succeeded. The private test route exercised the same backend adapter as fulfillment and paid-order messages.
 - Resend shows **Delivered** for all four messages to **theteam@floatarete.com** at approximately 2:04 PM Eastern, December 1. Verified receipt sender, reply-to, items, discount, total and pickup instructions. Verified shipped message carrier, tracking number and $10 shipping total.
@@ -61,6 +61,12 @@ Other Netlify values:
 
 ## Before launch
 
-Await owner approval of the finished preview. Keep production flags disabled until that approval and the separate shop-launch requirements are met. The source feature is still local; after review, synchronize it with the existing draft PR #57 and test the hosted sandbox order path before enabling live orders. Local real email delivery has passed, but the new Orders feature has not yet been exercised against a real hosted Stripe checkout with these changes.
+Await owner approval of the finished preview. Keep production flags disabled until that approval and the separate shop-launch requirements are met. The owner explicitly approved uploading to draft PR #57, branch `codex/retail-online-shop`. Source is uploaded; production remains unchanged. Hosted sandbox pickup checkout TIW8OF8Q passed at $28.98, appeared automatically in Orders, sent delivered owner/receipt/pickup messages, and persisted collected status after refresh. Shipping checkout TCQSI9RA passed at $24.99 ($14.99 merchandise + $10 shipping). Testing found and fixed a missing shipping-rate tax behavior; shipping now specifies exclusive tax and Stripe shipping tax code. Both sandbox payments calculated $0 tax, so these tests do not establish live tax registration readiness. Deployed quote checks returned $10 shipping at $97.93 merchandise and free shipping at $111.92.
 
 Paid orders created before the feature is enabled are not imported automatically. Order history is paginated internally and explicitly stops above 1,000 records rather than silently omitting orders. Refund/cancellation processing stays manual in Stripe. Preserve unrelated retail.html edits belonging to another task when committing this work.
+
+## Hosted end-to-end result
+
+December 1: Both sandbox checkouts completed through hosted Stripe and returned payment confirmation. Private Orders sign-in and unauthenticated rejection passed. Shipping address and $10 fee persisted. The owner notification and receipt for each order, pickup-ready message, and shipping confirmation all show Delivered in Resend (six messages). Shipping update used explicitly fictitious carrier/tracking `USPS — SAMPLE TEST` / `SAMPLE940011123456789`; no label purchased. Orders persisted COLLECTED and SHIPPED after refresh; Shipped filter worked. Screenshot: `/tmp/arete-orders-preview/completed-checkout-orders.jpg`. No live payment, merge, or production activation occurred. Production shop endpoint remains absent (404).
+
+The failed pre-fix shipping attempt retains a temporary sandbox stock reservation until its normal expiry; test inventory is fictitious and must not be used as live stock. Live tax readiness and real Boulevard stock remain launch requirements outside this email/Orders test.
