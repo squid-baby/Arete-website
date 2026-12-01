@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { ShopError, ONLINE_STOCK_BUFFER, variantIndex, quoteCart, normalizeAddress, signQuote, readQuote, cartHash, equalSecret, emptyStock, inventoryDeductions, reviewInventory, reserveStock, attachSession, settleSession, updateInventory } from "./shop-core.mjs";
+import { ShopError, ONLINE_STOCK_BUFFER, variantIndex, quoteCart, shippingCharge, normalizeAddress, signQuote, readQuote, cartHash, equalSecret, emptyStock, inventoryDeductions, reviewInventory, reserveStock, attachSession, settleSession, updateInventory } from "./shop-core.mjs";
 
 export async function loadCatalog(root = process.cwd()) {
   const html = await readFile(resolve(root, "retail.html"), "utf8");
@@ -36,7 +36,8 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   let accountVerified = false;
 
   const configured = () => Boolean(!preview && stripe && env.STRIPE_EXPECTED_ACCOUNT && env.STRIPE_WEBHOOK_SECRET && env.SHOP_ADMIN_KEY?.length >= 32 && (mode === "test" || mode === "live") && (mode !== "live" || (env.CONTEXT === "production" && origin === "https://floatarete.com")) && (mode !== "live" || /^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "")) && (mode !== "test" || /^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "")));
-  const shippingReady = () => Boolean(shippingConfig.enabled && env.SHIPPO_API_KEY && shippingConfig.rules?.length && [...variants.values()].filter((variant) => variant.product.purchaseMode !== "studio_only" && variant.product.fulfillment !== "pickup_only").every((variant) => shippingConfig.weightsOz?.[variant.id]?.verified && shippingConfig.weightsOz[variant.id].value > 0));
+  const flatShipping = catalog.shippingPolicy?.type === "flat_rate";
+  const shippingReady = () => Boolean(shippingConfig.enabled && (flatShipping || env.SHIPPO_API_KEY) && shippingConfig.rules?.length && [...variants.values()].filter((variant) => variant.product.purchaseMode !== "studio_only" && variant.product.fulfillment !== "pickup_only").every((variant) => shippingConfig.weightsOz?.[variant.id]?.verified && shippingConfig.weightsOz[variant.id].value > 0));
   const ready = () => Boolean(configured() && catalog.checkoutEnabled && env.SHOP_CHECKOUT_ENABLED === "1" && env.SHOP_TAX_READY === "1" && (mode === "test" || shippingReady()));
 
   async function verifyAccount() {
@@ -69,7 +70,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
     await reconcileExpired();
     const { data } = await stockSnapshot();
     const isReady = ready();
-    return json({ ...catalog, checkoutEnabled: isReady, mode: isReady ? mode : "preview", shippingEnabled: Boolean(shippingConfig.enabled && env.SHIPPO_API_KEY), memberDiscountEnabled: Boolean(env.SHOP_MEMBER_CODE), products: catalog.products.map((product) => ({ ...product, variants: product.variants.map((variant) => ({ ...variant, stock: data.available[variant.id] || 0, availability: isReady ? data.available[variant.id] > 0 ? "available" : "sold_out" : variant.availability })) })) });
+    return json({ ...catalog, checkoutEnabled: isReady, mode: isReady ? mode : "preview", shippingEnabled: Boolean(shippingConfig.enabled && (flatShipping || env.SHIPPO_API_KEY)), memberDiscountEnabled: Boolean(env.SHOP_MEMBER_CODE), products: catalog.products.map((product) => ({ ...product, variants: product.variants.map((variant) => ({ ...variant, stock: data.available[variant.id] || 0, availability: isReady ? data.available[variant.id] > 0 ? "available" : "sold_out" : variant.availability })) })) });
   }
 
   function shippingParcel(lines) {
@@ -87,8 +88,12 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   }
 
   async function shippingRates(body) {
-    if (!shippingConfig.enabled || !env.SHIPPO_API_KEY) throw new ShopError("Shipping is being set up. You can still preview free pickup.", 503);
     const quote = quoteCart({ ...body, fulfillment: "shipping" }, catalog, env);
+    if (flatShipping) {
+      normalizeAddress(body.address);
+      return json({ shippingCents: shippingCharge(quote, catalog), carrier: "USPS", label: "Standard USPS shipping" });
+    }
+    if (!shippingConfig.enabled || !env.SHIPPO_API_KEY) throw new ShopError("Shipping is being set up. You can still preview free pickup.", 503);
     const address = normalizeAddress(body.address);
     const parcel = shippingParcel(quote.lines);
     const response = await fetchImpl("https://api.goshippo.com/shipments/", {
@@ -108,6 +113,10 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
 
   function withShipping(body, quote) {
     if (quote.fulfillment === "pickup") return quote;
+    if (flatShipping) {
+      if (!shippingConfig.enabled) throw new ShopError("Shipping is being set up. Please choose free pickup for now.", 503);
+      return { ...quote, shipping: { address: normalizeAddress(body.address), amountCents: shippingCharge(quote, catalog), label: "Standard USPS shipping" } };
+    }
     const shipping = readQuote(body.shippingToken, env.SHOP_ADMIN_KEY, now());
     if (shipping.cartHash !== cartHash(quote.lines) || !Number.isInteger(shipping.amountCents) || shipping.amountCents <= 0 || !shipping.rateId || !shipping.label) throw new ShopError("Your bag changed. Please calculate shipping again.");
     normalizeAddress(shipping.address);
@@ -156,7 +165,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
       expires_at: reservation.expiresAt,
       success_url: `${origin}/retail.html?order={CHECKOUT_SESSION_ID}#shop`, cancel_url: `${origin}/retail.html#shop`,
       metadata: { shop: "arete-retail", attemptId: body.attemptId, fulfillment: quote.fulfillment },
-      payment_intent_data: { metadata: { shop: "arete-retail", attemptId: body.attemptId, fulfillment: quote.fulfillment, ...(quote.shipping ? { shippoRateId: quote.shipping.rateId } : {}) } },
+      payment_intent_data: { metadata: { shop: "arete-retail", attemptId: body.attemptId, fulfillment: quote.fulfillment, ...(quote.shipping?.rateId ? { shippoRateId: quote.shipping.rateId } : {}) } },
       ...(quote.memberDiscount ? { discounts: [{ coupon: env.SHOP_MEMBER_COUPON_ID }] } : {}),
       customer: customer.id, customer_update: { address: "auto", name: "auto" },
       ...(quote.shipping ? { shipping_options: [{ shipping_rate_data: { type: "fixed_amount", fixed_amount: { amount: quote.shipping.amountCents, currency: "usd" }, display_name: quote.shipping.label } }] } : {}),
@@ -203,7 +212,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
         const body = await readBody(request);
         if (action === "quote") {
           const quote = quoteCart(body, catalog, env);
-          const shipping = quote.fulfillment === "pickup" ? 0 : body.shippingToken ? withShipping(body, quote).shipping.amountCents : null;
+          const shipping = shippingCharge(quote, catalog) ?? (body.shippingToken ? withShipping(body, quote).shipping.amountCents : null);
           return json({ subtotalCents: quote.subtotalCents, discountCents: quote.discountCents, merchandiseCents: quote.merchandiseCents, memberDiscount: quote.memberDiscount, shippingCents: shipping, totalBeforeTaxCents: shipping === null ? null : quote.merchandiseCents + shipping });
         }
         if (action === "shipping") return await shippingRates(body);

@@ -1,5 +1,7 @@
 {
   "enabled": false,
+  "carrier": "USPS",
+  "serviceSelection": "cheapest_suitable_usps_at_fulfillment",
   "origin": {
     "name": "Areté Float + Wellness",
     "street1": "213 E. Braxton Foushee St",

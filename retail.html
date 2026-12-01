@@ -121,6 +121,13 @@
   <script type="application/json" id="retail-catalog-data">
 {
   "checkoutEnabled": false,
+  "shippingPolicy": {
+    "type": "flat_rate",
+    "carrier": "USPS",
+    "flatRateCents": 1000,
+    "freeShippingMinimumCents": 10000,
+    "thresholdBasis": "after_discounts_before_tax"
+  },
   "products": [
     {
       "id": "9f0fb66f3daf",

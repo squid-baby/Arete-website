@@ -57,6 +57,16 @@ export function quoteCart(body, catalog, env) {
   return { lines, subtotalCents, discountCents, memberDiscount, fulfillment: body.fulfillment, merchandiseCents: subtotalCents - discountCents };
 }
 
+// Customer delivery fees are separate from the postage purchased at fulfillment.
+// Always use the trusted catalogue and the server's discounted merchandise total.
+export function shippingCharge(quote, catalog) {
+  if (quote.fulfillment === "pickup") return 0;
+  const policy = catalog.shippingPolicy;
+  if (policy?.type !== "flat_rate") return null;
+  if (!Number.isInteger(policy.flatRateCents) || policy.flatRateCents < 0 || !Number.isInteger(policy.freeShippingMinimumCents) || policy.freeShippingMinimumCents <= 0) throw new ShopError("Shipping is being set up. Please choose pickup for now.", 503);
+  return quote.merchandiseCents >= policy.freeShippingMinimumCents ? 0 : policy.flatRateCents;
+}
+
 export function signQuote(payload, secret) {
   if (!secret || secret.length < 32) throw new ShopError("Shipping is not ready yet. Please choose pickup for now.", 503);
   const value = Buffer.from(JSON.stringify(payload)).toString("base64url");

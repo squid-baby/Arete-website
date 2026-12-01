@@ -13,7 +13,7 @@ test("sandbox checkout can open in an approved preview without opening productio
   assert.equal(catalogForContext(source, shopEnvironment({ ...testSettings, CONTEXT: undefined }, { deploy: { context: "deploy-preview" } })).checkoutEnabled, true);
   assert.equal(catalogForContext(source, shopEnvironment(testSettings, { deploy: { context: "production" } })).checkoutEnabled, false);
 });
-import { emptyStock, inventoryDeductions, reviewInventory, normalizeCart, quoteCart, reserveStock, attachSession, settleSession, updateInventory, signQuote, readQuote, cartHash } from "../netlify/lib/shop-core.mjs";
+import { emptyStock, inventoryDeductions, reviewInventory, normalizeCart, quoteCart, shippingCharge, reserveStock, attachSession, settleSession, updateInventory, signQuote, readQuote, cartHash } from "../netlify/lib/shop-core.mjs";
 import { createShopService, loadCatalog } from "../netlify/lib/shop-service.mjs";
 
 const catalog = { checkoutEnabled: true, products: [
@@ -26,6 +26,13 @@ const time = 1806600000000;
 const attempt = "attempt_test_000000000001";
 const body = (extra = {}) => ({ items: [{ variantId: "patch-blue", quantity: 1 }], fulfillment: "pickup", attemptId: attempt, ...extra });
 const address = { name: "Preview Customer", street1: "123 Example St", street2: "", city: "Carrboro", state: "NC", zip: "27510", country: "US" };
+
+function flatCatalog(priceCents = 10000) {
+  const data = structuredClone(catalog);
+  data.shippingPolicy = { type: "flat_rate", carrier: "USPS", flatRateCents: 1000, freeShippingMinimumCents: 10000, thresholdBasis: "after_discounts_before_tax" };
+  data.products[0].variants[0].priceCents = priceCents;
+  return data;
+}
 
 // This implements the storage service's conditional writes, including conflicts.
 // Separate copies on reads are essential to exercise real simultaneous shoppers.
@@ -84,6 +91,78 @@ test("member code gives 10% off merchandise and rejects an unknown code", () => 
   assert.equal(quote.discountCents, 140); assert.equal(quote.merchandiseCents, 1259);
   assert.throws(() => quoteCart(body({ memberCode: "wrong" }), catalog, env), /wasn’t recognized/);
   assert.throws(() => quoteCart(body({ fulfillment: "teleport" }), catalog, env));
+});
+
+test("flat shipping is $10 below $100 and free at $100 after discount rounding; pickup is always free", () => {
+  for (const [priceCents, code, expectedMerchandise, expectedShipping] of [
+    [9999, "", 9999, 1000], [10000, "", 10000, 0], [10001, "", 10001, 0],
+    [10000, memberCode, 9000, 1000], [11110, memberCode, 9999, 1000], [11111, memberCode, 10000, 0],
+  ]) {
+    const data = flatCatalog(priceCents);
+    const quote = quoteCart(body({ fulfillment: "shipping", memberCode: code }), data, env);
+    assert.equal(quote.merchandiseCents, expectedMerchandise);
+    assert.equal(shippingCharge(quote, data), expectedShipping);
+    assert.equal(shippingCharge({ ...quote, fulfillment: "pickup" }, data), 0);
+  }
+});
+
+test("flat shipping quotes ignore shopper-supplied prices and make no carrier request", async () => {
+  let requests = 0;
+  const h = harness({ catalog: flatCatalog(10000), fetchImpl: async () => { requests++; throw Error("No carrier request expected"); } });
+  const tampered = body({ fulfillment: "shipping", memberCode, address, shippingCents: 0, shippingToken: "forged", shippingPolicy: { flatRateCents: 0, freeShippingMinimumCents: 1 } });
+  const quote = await (await h.request("quote", tampered)).json();
+  assert.equal(quote.merchandiseCents, 9000); assert.equal(quote.shippingCents, 1000); assert.equal(quote.totalBeforeTaxCents, 10000);
+  const shipping = await (await h.request("shipping", tampered)).json();
+  assert.equal(shipping.shippingCents, 1000); assert.equal(shipping.carrier, "USPS");
+  assert.equal(requests, 0); assert.equal(h.calls.sessions.length, 0);
+  assert.equal(h.store.read().available["patch-blue"], 6);
+});
+
+test("checkout sends the authoritative $10 or zero shipping fee and destination to Stripe", async () => {
+  for (const [priceCents, code, expectedShipping] of [[9999, "", 1000], [10000, "", 0], [10000, memberCode, 1000], [11111, memberCode, 0]]) {
+    const data = flatCatalog(priceCents);
+    const h = harness({ catalog: data, shippingConfig: { enabled: true }, fetchImpl: async () => { throw Error("No carrier request expected"); } });
+    const response = await h.request("checkout", body({ fulfillment: "shipping", memberCode: code, address, shippingCents: 1 }));
+    assert.equal(response.status, 200);
+    const params = h.calls.sessions[0].params;
+    assert.equal(params.shipping_options[0].shipping_rate_data.fixed_amount.amount, expectedShipping);
+    assert.equal(params.shipping_options[0].shipping_rate_data.display_name, "Standard USPS shipping");
+    assert.equal(params.payment_intent_data.metadata.shippoRateId, undefined);
+    assert.equal(h.calls.customers[0].params.shipping.address.line1, address.street1);
+    assert.equal(h.store.read().reservations[attempt].shippingCents, expectedShipping);
+    assert.equal(JSON.stringify(h.store.read()).includes(address.street1), false);
+    const paid = sessionFor(h.store.read().reservations[attempt], { payment_status: "paid", status: "complete" });
+    await settleSession(h.store, data, paid, time); await settleSession(h.store, data, paid, time + 1);
+    assert.equal(h.store.read().available["patch-blue"], 5);
+  }
+});
+
+test("flat-fee shipping stays closed until enabled and rejects incomplete or non-US destinations before stock is reserved", async () => {
+  const h = harness({ catalog: flatCatalog(), shippingConfig: { enabled: true } });
+  for (const destination of [undefined, { ...address, zip: "bad" }, { ...address, street1: "" }, { ...address, country: "CA" }]) {
+    assert.equal((await h.request("checkout", body({ fulfillment: "shipping", address: destination }))).status, 400);
+  }
+  assert.equal(h.calls.sessions.length, 0); assert.equal(h.store.read().available["patch-blue"], 6);
+  const closed = harness({ catalog: flatCatalog(), shippingConfig: { enabled: false } });
+  assert.equal((await closed.request("checkout", body({ fulfillment: "shipping", address }))).status, 503);
+  assert.equal(closed.calls.sessions.length, 0); assert.equal(closed.store.read().available["patch-blue"], 6);
+  assert.equal((await closed.request("checkout", body())).status, 200);
+});
+
+test("changing a flat-fee delivery address cannot reuse an earlier checkout attempt", async () => {
+  const h = harness({ catalog: flatCatalog(), shippingConfig: { enabled: true } });
+  assert.equal((await h.request("checkout", body({ fulfillment: "shipping", address }))).status, 200);
+  assert.equal((await h.request("checkout", body({ fulfillment: "shipping", address: { ...address, street1: "456 Other St" } }))).status, 409);
+  assert.equal(h.calls.sessions.length, 1); assert.equal(h.store.read().available["patch-blue"], 5);
+});
+
+test("free-shipping qualification cannot override pickup-only or studio-only restrictions", async () => {
+  for (const restriction of [{ fulfillment: "pickup_only" }, { purchaseMode: "studio_only" }]) {
+    const data = flatCatalog(20000); Object.assign(data.products[0], restriction);
+    const h = harness({ catalog: data, shippingConfig: { enabled: true } });
+    for (const action of ["quote", "shipping", "checkout"]) assert.equal((await h.request(action, body({ fulfillment: "shipping", address }))).status, 400);
+    assert.equal(h.calls.sessions.length, 0); assert.equal(h.store.read().available["patch-blue"], 6);
+  }
 });
 
 test("studio-only items cannot be quoted or checked out even with a valid price and stock", async () => {
@@ -358,6 +437,7 @@ test("public catalogue contains no member code, stock key, or customer records",
 
 test("the imported Faire catalogue has real images and leaves checkout closed", async () => {
   const data = await loadCatalog();
+  assert.deepEqual(data.shippingPolicy, { type: "flat_rate", carrier: "USPS", flatRateCents: 1000, freeShippingMinimumCents: 10000, thresholdBasis: "after_discounts_before_tax" });
   assert.equal(data.checkoutEnabled, false); assert.equal(data.products.length, 72);
   const variants = data.products.flatMap((product) => product.variants);
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);

@@ -190,14 +190,10 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   const [quoteResult, setQuote] = useState(null);
   const [quoteError, setQuoteError] = useState("");
   const [address, setAddress] = useState({ name: "", street1: "", street2: "", city: "", state: "NC", zip: "", country: "US" });
-  const [rates, setRates] = useState([]);
-  const [shippingToken, setShippingToken] = useState("");
-  const [shippingError, setShippingError] = useState("");
-  const [shippingBusy, setShippingBusy] = useState(false);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const attempt = React.useRef(null);
-  const shippingController = React.useRef(null);
+  const addressForm = React.useRef(null);
   const checkoutController = React.useRef(null);
   const allVariants = new Map(catalog.products.flatMap((product) => product.variants.map((variant) => [variant.id, { product, variant }])));
   const items = bag.filter((line) => allVariants.has(line.variantId) && allVariants.get(line.variantId).product.purchaseMode !== "studio_only");
@@ -206,54 +202,46 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   useEffect(() => { if (pickupOnly) setFulfillment("pickup"); }, [pickupOnly]);
   const preview = !catalog.checkoutEnabled;
   const localSubtotal = items.reduce((sum, line) => sum + allVariants.get(line.variantId).variant.priceCents * line.quantity, 0);
-  const quoteKey = JSON.stringify([bag, fulfillment, memberCode, shippingToken]);
+  const quoteKey = JSON.stringify([bag, fulfillment, memberCode]);
   const quote = quoteResult?.requestKey === quoteKey ? quoteResult : null;
+  const policy = catalog.shippingPolicy || RETAIL_CATALOG.shippingPolicy;
+  const merchandiseCents = quote?.merchandiseCents ?? localSubtotal;
+  const shippingCents = quote?.shippingCents ?? (fulfillment === "pickup" || merchandiseCents >= policy.freeShippingMinimumCents ? 0 : policy.flatRateCents);
+  const totalBeforeTaxCents = quote?.totalBeforeTaxCents ?? merchandiseCents + shippingCents;
 
   useEffect(() => {
     const controller = new AbortController();
     setQuote(null); setQuoteError(""); setCheckoutError(""); attempt.current = null;
     if (bag.length) {
-      shopRequest("quote", { items: bag, fulfillment, memberCode, shippingToken }, controller.signal)
+      shopRequest("quote", { items: bag, fulfillment, memberCode }, controller.signal)
         .then((value) => { if (!controller.signal.aborted) setQuote({ ...value, requestKey: quoteKey }); }).catch((error) => { if (error.name !== "AbortError") setQuoteError(error.message); });
     }
     return () => controller.abort();
-  }, [bag, fulfillment, memberCode, shippingToken, catalog]);
+  }, [bag, fulfillment, memberCode, catalog]);
 
-  // A shipping price is tied to the exact bag and address used to calculate it.
+  // A changed destination starts a new checkout attempt, even though the fee is flat.
   useEffect(() => {
-    shippingController.current?.abort();
-    setRates([]); setShippingToken(""); setShippingError(""); setShippingBusy(false);
-  }, [bag, address]);
+    attempt.current = null;
+    setCheckoutError("");
+  }, [address]);
 
   useEffect(() => {
     const element = dialog.current;
     const abortCheckout = () => { checkoutController.current?.abort(); setCheckoutBusy(false); };
     element?.addEventListener("close", abortCheckout);
-    return () => { element?.removeEventListener("close", abortCheckout); shippingController.current?.abort(); checkoutController.current?.abort(); };
+    return () => { element?.removeEventListener("close", abortCheckout); checkoutController.current?.abort(); };
   }, []);
 
   const changeQuantity = (id, amount) => setBag((current) => current.map((line) => line.variantId === id ? { ...line, quantity: Math.max(1, Math.min(20, line.quantity + amount)) } : line));
   const field = (key) => ({ value: address[key], disabled: checkoutBusy, onChange: (event) => setAddress((current) => ({ ...current, [key]: key === "state" ? event.target.value.toUpperCase() : event.target.value })) });
 
-  async function calculateShipping(event) {
-    event.preventDefault();
-    shippingController.current?.abort();
-    const controller = new AbortController(); shippingController.current = controller;
-    setShippingBusy(true); setShippingError(""); setShippingToken("");
-    try {
-      const result = await shopRequest("shipping", { items: bag, fulfillment: "shipping", address, memberCode }, controller.signal);
-      if (controller.signal.aborted) return;
-      setRates(result.rates); setShippingToken(result.rates[0]?.token || "");
-    } catch (error) { if (error.name !== "AbortError") setShippingError(error.message); }
-    finally { if (!controller.signal.aborted) setShippingBusy(false); }
-  }
-
   async function checkout() {
+    if (fulfillment === "shipping" && !addressForm.current?.reportValidity()) return;
     setCheckoutBusy(true); setCheckoutError("");
     const controller = new AbortController(); checkoutController.current = controller;
     attempt.current ||= window.crypto.randomUUID();
     try {
-      const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, shippingToken, attemptId: attempt.current }, controller.signal);
+      const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, ...(fulfillment === "shipping" ? { address } : {}), attemptId: attempt.current }, controller.signal);
       if (controller.signal.aborted) return;
       if (!/^https:\/\/checkout\.stripe\.com\//.test(result.url || "")) throw new Error("Checkout is temporarily unavailable.");
       window.location.assign(result.url);
@@ -276,23 +264,23 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
       })}</ul>
       <fieldset className="shop-bag__delivery" disabled={checkoutBusy}><legend>How would you like your order?</legend>
         <label><input type="radio" name="shop-delivery" checked={fulfillment === "pickup"} onChange={() => setFulfillment("pickup")} /><span><strong>Pick up at Areté</strong><small>Free · Carrboro, NC</small></span></label>
-        <label><input type="radio" name="shop-delivery" disabled={pickupOnly} checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>See shipping prices before payment</small></span></label>
+        <label><input type="radio" name="shop-delivery" disabled={pickupOnly} checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>{retailMoney(policy.flatRateCents)} · Free on {retailMoney(policy.freeShippingMinimumCents)}+ after discounts</small></span></label>
       </fieldset>
       {pickupOnly && <p className="shop-bag__pickup-note" role="note">{pickupItems.map((line) => allVariants.get(line.variantId).product.name).join(", ")} {pickupItems.length === 1 ? "is" : "are"} pickup only. This bag is set to free pickup. Remove pickup-only items if you’d like the other items shipped.</p>}
-      {fulfillment === "shipping" && <form className="shop-address" onSubmit={calculateShipping}>
-        <p>Shipping within the United States</p>
+      {fulfillment === "shipping" && <>
+        <p className="shop-bag__shipping-note" role="status">{shippingCents === 0 ? "Your order qualifies for free shipping." : `Add ${retailMoney(Math.max(0, policy.freeShippingMinimumCents - merchandiseCents))} more after discounts for free shipping.`}<span>Standard USPS shipping within the United States. The {retailMoney(policy.freeShippingMinimumCents)} minimum is after discounts and before tax.</span></p>
+        <form ref={addressForm} className="shop-address" onSubmit={(event) => event.preventDefault()}>
+        <p>Where should we send your order?</p>
         <label>Full name<input autoComplete="shipping name" required maxLength="100" {...field("name")} /></label>
         <label>Street address<input autoComplete="shipping address-line1" required maxLength="150" {...field("street1")} /></label>
         <label>Apartment, suite, etc. (optional)<input autoComplete="shipping address-line2" maxLength="150" {...field("street2")} /></label>
         <div className="shop-address__row"><label>City<input autoComplete="shipping address-level2" required maxLength="100" {...field("city")} /></label><label>State<input autoComplete="shipping address-level1" required minLength="2" maxLength="2" pattern="[A-Z]{2}" {...field("state")} /></label><label>ZIP code<input autoComplete="shipping postal-code" inputMode="numeric" required pattern="[0-9]{5}(-[0-9]{4})?" maxLength="10" {...field("zip")} /></label></div>
-        <button type="submit" className="shop-bag__secondary" disabled={shippingBusy || checkoutBusy}>{shippingBusy ? "Finding shipping prices…" : "Show shipping prices"}</button>
-        {shippingError && <p role="alert" className="shop-bag__error">{shippingError}</p>}
-        {rates.length > 0 && <fieldset className="shop-shipping-rates" disabled={checkoutBusy}><legend>Choose shipping</legend>{rates.map((rate) => <label key={rate.token}><input type="radio" name="shipping-rate" checked={shippingToken === rate.token} onChange={() => setShippingToken(rate.token)} /><span>{rate.label}<strong>{retailMoney(rate.amountCents)}</strong>{rate.estimatedDays && <small>Estimated {rate.estimatedDays} business days</small>}</span></label>)}</fieldset>}
-      </form>}
+        </form>
+      </>}
       <form className="shop-code" onSubmit={(event) => { event.preventDefault(); setMemberCode(codeInput.trim()); }}><label htmlFor="shop-member-code">Have a discount code?</label><div><input id="shop-member-code" value={codeInput} disabled={checkoutBusy} onChange={(event) => setCodeInput(event.target.value)} maxLength="64" autoComplete="off" autoCapitalize="characters" /><button type="submit" disabled={!codeInput.trim() || checkoutBusy}>Apply</button></div>{memberCode && <button type="button" className="shop-code__remove" disabled={checkoutBusy} onClick={() => { setMemberCode(""); setCodeInput(""); }}>Remove code</button>}</form>
-      <div className="shop-bag__totals" aria-live="polite"><p><span>Items</span><strong>{retailMoney(quote?.subtotalCents ?? localSubtotal)}</strong></p>{quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{fulfillment === "pickup" ? "Free" : quote?.shippingCents ? retailMoney(quote.shippingCents) : "Calculated above"}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(quote?.totalBeforeTaxCents ?? (quote?.merchandiseCents ?? localSubtotal))}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.{fulfillment === "shipping" && !shippingToken ? " Shipping is not included yet." : ""}</p></div>
+      <div className="shop-bag__totals" aria-live="polite"><p><span>Items</span><strong>{retailMoney(quote?.subtotalCents ?? localSubtotal)}</strong></p>{quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{shippingCents === 0 ? "Free" : retailMoney(shippingCents)}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(totalBeforeTaxCents)}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.</p></div>
       {quoteError && <p role="alert" className="shop-bag__error">{quoteError}</p>}{checkoutError && <p role="alert" className="shop-bag__error">{checkoutError}</p>}
-      <button className="shop-add shop-bag__checkout" disabled={preview || checkoutBusy || !quote || Boolean(quoteError) || (fulfillment === "shipping" && !shippingToken)} onClick={checkout}>{preview ? "Checkout opens soon" : checkoutBusy ? "Opening secure payment…" : catalog.mode === "test" ? "Try test payment" : "Continue to payment"}</button>
+      <button className="shop-add shop-bag__checkout" disabled={preview || checkoutBusy || !quote || Boolean(quoteError)} onClick={checkout}>{preview ? "Checkout opens soon" : checkoutBusy ? "Opening secure payment…" : catalog.mode === "test" ? "Try test payment" : "Continue to payment"}</button>
     </>}
   </div>;
 }
@@ -314,6 +302,7 @@ function RetailShop() {
   });
   const [orderMessage, setOrderMessage] = useState("");
   const products = catalog.products;
+  const shippingPolicy = catalog.shippingPolicy || RETAIL_CATALOG.shippingPolicy;
   const preview = !catalog.checkoutEnabled;
   const categories = ["All", ...new Set(products.map((product) => product.category))];
   const search = query.trim().toLocaleLowerCase();
@@ -371,7 +360,7 @@ function RetailShop() {
         </div>
         <div className="retail-shop__delivery" aria-label="Planned delivery options">
           <p><strong>Pick up at Areté</strong><span>Free pickup in Carrboro</span></p>
-          <p><strong>Have it shipped</strong><span>Shipping charges apply</span></p>
+          <p><strong>{retailMoney(shippingPolicy.flatRateCents)} USPS shipping</strong><span>Free on orders {retailMoney(shippingPolicy.freeShippingMinimumCents)} or more</span><span>After discounts, before tax</span></p>
         </div>
       </div>
       {preview && <div className="retail-shop__notice" role="note"><strong>A first look at the collection.</strong> These are preview prices. Try the bag while we get online ordering ready.</div>}
