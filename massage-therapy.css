@@ -623,7 +623,10 @@
   min-height: 480px;
 }
 
-/* ---------- Massage rate effective date ---------- */
+/* ---------- Massage pricing ---------- */
+.pricing__grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .massage-rate-date {
   margin-top: 20px;
   font-size: 1rem;
