@@ -174,7 +174,22 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
       if (request.method === "GET" && action === "catalog") return await catalogResponse();
       if (action === "inventory") {
         if (!env.SHOP_ADMIN_KEY || env.SHOP_ADMIN_KEY.length < 32 || !equalSecret(request.headers.get("authorization"), `Bearer ${env.SHOP_ADMIN_KEY}`)) throw new ShopError("Please sign in to manage stock.", 401);
-        if (request.method === "GET") { await reconcileExpired(); const snapshot = await stockSnapshot(); return json({ ...snapshot, stockBuffer: ONLINE_STOCK_BUFFER, deductionsFromBoulevard: inventoryDeductions(snapshot.data) }); }
+        if (request.method === "GET") {
+          await reconcileExpired();
+          const snapshot = await stockSnapshot();
+          // Only the authenticated stock workflow can inspect these setup flags.
+          // Never include secret values or upstream responses.
+          const setup = {
+            mode, context: env.CONTEXT || "unknown", configured: configured(),
+            catalogEnabled: Boolean(catalog.checkoutEnabled),
+            checkoutEnabled: env.SHOP_CHECKOUT_ENABLED === "1",
+            taxReady: env.SHOP_TAX_READY === "1", shippingReady: shippingReady(),
+            stripePresent: Boolean(stripe), accountPresent: Boolean(env.STRIPE_EXPECTED_ACCOUNT),
+            webhookPresent: Boolean(env.STRIPE_WEBHOOK_SECRET),
+            stripeKeyMatchesMode: /^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "") && mode === "test" || /^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "") && mode === "live",
+          };
+          return json({ ...snapshot, stockBuffer: ONLINE_STOCK_BUFFER, deductionsFromBoulevard: inventoryDeductions(snapshot.data), setup });
+        }
         if (request.method === "POST") {
           const body = await readBody(request);
           const snapshot = await stockSnapshot();

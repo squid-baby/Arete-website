@@ -150,6 +150,11 @@ test("private stock access requires the key and rejects stale daily adjustments"
   assert.equal((await harness({ env: { SHOP_ADMIN_KEY: undefined } }).request("inventory", null, { method: "GET", headers: { authorization: "Bearer undefined" } })).status, 401);
   const headers = { authorization: `Bearer ${env.SHOP_ADMIN_KEY}` };
   const current = await (await h.request("inventory", null, { method: "GET", headers })).json();
+  assert.equal(current.setup.configured, true);
+  assert.equal(current.setup.checkoutEnabled, true);
+  assert.equal(current.setup.taxReady, true);
+  for (const secret of [env.SHOP_ADMIN_KEY, env.STRIPE_SECRET_KEY, env.STRIPE_WEBHOOK_SECRET]) assert.equal(JSON.stringify(current).includes(secret), false);
+  assert.equal((await (await h.request("catalog", null, { method: "GET" })).json()).setup, undefined);
   await reserveStock(h.store, catalog, quoteCart(body(), catalog, env), attempt, time);
   const stale = await h.request("inventory", { etag: current.etag, boulevardOnHand: { "patch-blue": 10 } }, { method: "PUT", headers });
   assert.equal(stale.status, 409); assert.equal(h.store.read().available["patch-blue"], 5);
