@@ -170,7 +170,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
       payment_intent_data: { metadata: { shop: "arete-retail", attemptId: body.attemptId, fulfillment: quote.fulfillment, ...(quote.shipping?.rateId ? { shippoRateId: quote.shipping.rateId } : {}) } },
       ...(quote.memberDiscount ? { discounts: [{ coupon: env.SHOP_MEMBER_COUPON_ID }] } : {}),
       customer: customer.id, customer_update: { address: "auto", name: "auto" },
-      ...(quote.shipping ? { shipping_options: [{ shipping_rate_data: { type: "fixed_amount", fixed_amount: { amount: quote.shipping.amountCents, currency: "usd" }, display_name: quote.shipping.label } }] } : {}),
+      ...(quote.shipping ? { shipping_options: [{ shipping_rate_data: { tax_behavior: "exclusive", tax_code: "txcd_92010001", type: "fixed_amount", fixed_amount: { amount: quote.shipping.amountCents, currency: "usd" }, display_name: quote.shipping.label } }] } : {}),
       custom_text: { submit: { message: quote.shipping ? `Ships to ${quote.shipping.address.name}, ${quote.shipping.address.street1}${quote.shipping.address.street2 ? `, ${quote.shipping.address.street2}` : ""}, ${quote.shipping.address.city}, ${quote.shipping.address.state} ${quote.shipping.address.zip}. Return to your bag to change this address.` : "Pickup at Areté, 213 E. Braxton Foushee St, Carrboro. Please wait for pickup confirmation before collecting your order." } },
     };
     const session = await stripe.checkout.sessions.create(params, { idempotencyKey: `arete-checkout-${body.attemptId}` });

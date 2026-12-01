@@ -127,6 +127,8 @@ test("checkout sends the authoritative $10 or zero shipping fee and destination 
     const params = h.calls.sessions[0].params;
     assert.equal(params.shipping_options[0].shipping_rate_data.fixed_amount.amount, expectedShipping);
     assert.equal(params.shipping_options[0].shipping_rate_data.display_name, "Standard USPS shipping");
+    assert.equal(params.shipping_options[0].shipping_rate_data.tax_behavior, "exclusive");
+    assert.equal(params.shipping_options[0].shipping_rate_data.tax_code, "txcd_92010001");
     assert.equal(params.payment_intent_data.metadata.shippoRateId, undefined);
     assert.equal(h.calls.customers[0].params.shipping.address.line1, address.street1);
     assert.equal(h.store.read().reservations[attempt].shippingCents, expectedShipping);
