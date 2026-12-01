@@ -12,6 +12,10 @@ export function catalogForContext(catalog, env) {
   const isolatedTest = env.SHOP_MODE === "test" && env.SHOP_CHECKOUT_ENABLED === "1" && ["deploy-preview", "branch-deploy", "dev"].includes(env.CONTEXT);
   return isolatedTest ? { ...catalog, checkoutEnabled: true } : catalog;
 }
+export function shippingForContext(config, catalog, env) {
+  const isolatedTest = env.SHOP_MODE === "test" && env.SHOP_CHECKOUT_ENABLED === "1" && ["deploy-preview", "branch-deploy", "dev"].includes(env.CONTEXT);
+  return isolatedTest && catalog.shippingPolicy?.type === "flat_rate" ? { ...config, enabled: true } : config;
+}
 const availableFromCount = (onHand, held = 0, paidNotRecorded = 0) => Number.isInteger(onHand)
   ? Math.max(0, onHand - ONLINE_STOCK_BUFFER - held - paidNotRecorded) : 0;
 

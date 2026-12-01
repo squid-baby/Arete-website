@@ -30,3 +30,12 @@ test('disabled order system refuses access and never creates email records',asyn
 test('same fulfillment retry preserves original tracking and email payload',async()=>{const h=harness({fail:n=>n===3});await h.paid({...h.session,metadata:{...h.session.metadata,fulfillment:'shipping'}});assert.equal((await h.request({id:h.session.id,action:'shipped',tracking:'ORIGINAL123',carrier:'USPS'})).status,503);assert.equal((await h.request({id:h.session.id,action:'shipped',tracking:'CHANGED123',carrier:'Other'})).status,200);assert.equal(h.records.get('orders/'+h.session.id).data.tracking,'ORIGINAL123');assert.deepEqual(h.messages[2].body,h.messages[3].body);});
 test('sample delivery exercises all four templates only in the sandbox and de-duplicates retries',async()=>{const h=harness({env:{CONTEXT:'deploy-preview'}});const body={action:'send-test-emails',attemptId:'a'.repeat(32)};const response=await h.request(body);assert.equal(response.status,200);assert.equal(h.messages.length,4);assert.ok(h.messages.every(x=>x.body.to[0]==='theteam@floatarete.com'));assert.match(h.messages[3].body.text,/SAMPLE940011123456789/);assert.equal((await h.request(body)).status,200);assert.equal(h.messages.length,4);assert.equal([...h.records.keys()].some(x=>x.startsWith('orders/')),false);});
 test('sample mail route is unavailable in production or without authentication',async()=>{const h=harness({env:{SHOP_MODE:'live',CONTEXT:'production'}});const body={action:'send-test-emails',attemptId:'a'.repeat(32)};assert.equal((await h.request(body)).status,403);assert.equal((await h.request(body,false)).status,401);assert.equal(h.messages.length,0);});
+test('flat-rate shipping can be tested without opening production shipping',async()=>{
+ const {shippingForContext}=await import('../netlify/lib/shop-core.mjs');
+ const config={enabled:false,weightsOz:{}};const catalog={shippingPolicy:{type:'flat_rate'}};
+ const env={SHOP_MODE:'test',SHOP_CHECKOUT_ENABLED:'1',CONTEXT:'deploy-preview'};
+ assert.equal(shippingForContext(config,catalog,env).enabled,true);
+ assert.equal(config.enabled,false);
+ for(const patch of [{SHOP_MODE:'live'},{CONTEXT:'production'},{SHOP_CHECKOUT_ENABLED:'0'}])assert.equal(shippingForContext(config,catalog,{...env,...patch}).enabled,false);
+ assert.equal(shippingForContext(config,{shippingPolicy:{type:'carrier_rates'}},env).enabled,false);
+});
