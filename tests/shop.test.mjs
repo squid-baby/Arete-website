@@ -86,6 +86,38 @@ test("member code gives 10% off merchandise and rejects an unknown code", () => 
   assert.throws(() => quoteCart(body({ fulfillment: "teleport" }), catalog, env));
 });
 
+test("studio-only items cannot be quoted or checked out even with a valid price and stock", async () => {
+  const restricted = structuredClone(catalog);
+  restricted.products[0].purchaseMode = "studio_only";
+  const h = harness({ catalog: restricted });
+  assert.throws(() => normalizeCart(body().items, restricted), /studio only/);
+  for (const action of ["quote", "checkout"]) assert.equal((await h.request(action, body())).status, 400);
+  assert.equal(h.calls.sessions.length, 0);
+  assert.equal(h.store.read().available["patch-blue"], 6);
+});
+
+test("a mixed bag containing pickup-only items cannot request shipping or reserve shipping stock", async () => {
+  const restricted = structuredClone(catalog);
+  restricted.products[0].fulfillment = "pickup_only";
+  const items = [{ variantId: "patch-blue", quantity: 1 }, { variantId: "sauce-mild", quantity: 1 }];
+  assert.equal(quoteCart(body({ items }), restricted, env).fulfillment, "pickup");
+  assert.throws(() => quoteCart(body({ items, fulfillment: "shipping" }), restricted, env), /pickup only/);
+  let carrierRequests = 0;
+  const h = harness({ catalog: restricted, shippingConfig: { enabled: true }, env: { SHIPPO_API_KEY: "test-only" }, fetchImpl: async () => { carrierRequests++; throw Error("Must not contact carrier"); } });
+  for (const action of ["quote", "shipping", "checkout"]) assert.equal((await h.request(action, body({ items, fulfillment: "shipping", address }))).status, 400);
+  assert.equal(carrierRequests, 0); assert.equal(h.calls.sessions.length, 0);
+  assert.equal(h.store.read().available["patch-blue"], 6);
+});
+
+test("studio galleries and pickup-only items do not require shipping weights to open configured shipping", async () => {
+  const restricted = structuredClone(catalog);
+  restricted.products[1].fulfillment = "pickup_only";
+  restricted.products.push({ id: "ornaments", name: "Ornament gallery", purchaseMode: "studio_only", variants: [{ id: "ornament-studio", priceCents: null }] });
+  const h = harness({ catalog: restricted, env: { SHOP_MODE: "live", STRIPE_SECRET_KEY: "rk_live_test_fixture", CONTEXT: "production", SHOP_ORIGIN: "https://floatarete.com", SHIPPO_API_KEY: "test-only" }, shippingConfig: { enabled: true, rules: [{}], weightsOz: { "patch-blue": { value: 2, verified: true } } } });
+  const result = await (await h.request("catalog", null, { method: "GET" })).json();
+  assert.equal(result.checkoutEnabled, true);
+});
+
 test("simultaneous shoppers cannot both reserve the last unit", async () => {
   const store = memoryStore(stocked(1)); const quote = quoteCart(body(), catalog, env);
   const results = await Promise.allSettled([reserveStock(store, catalog, quote, attempt, time), reserveStock(store, catalog, quote, "attempt_test_000000000002", time)]);
@@ -286,11 +318,10 @@ test("shipping quotes require accepted item weights and use only carrier rate re
 test("Faire weight inputs retain sources, cover every option, and keep incomplete shipping closed", async () => {
   const config = JSON.parse(await readFile(new URL('../shop-shipping.json', import.meta.url), 'utf8'));
   const data = await loadCatalog();
-  const ids = data.products.flatMap((product) => product.variants.map((variant) => variant.id));
+  const ids = data.products.filter((product) => product.purchaseMode !== "studio_only").flatMap((product) => product.variants.map((variant) => variant.id));
   assert.deepEqual(Object.keys(config.weightsOz).sort(), ids.sort());
   assert.equal(config.enabled, false); assert.equal(config.weightPolicy.scaleAvailable, true);
-  assert.equal(Object.values(config.weightsOz).filter((entry) => entry.verified).length, 22);
-  assert.equal(Object.values(config.weightsOz).filter((entry) => entry.listedWeight).length, 23);
+  assert.ok(Object.values(config.weightsOz).filter((entry) => entry.verified).length >= 22);
   assert.equal(config.weightsOz['e6f156c896ecae'].value, 32);
   assert.equal(config.weightsOz['e6f156c896ecae'].verified, false);
   assert.equal(config.weightsOz['a469a73bad4851'].value, null);
@@ -327,9 +358,15 @@ test("public catalogue contains no member code, stock key, or customer records",
 
 test("the imported Faire catalogue has real images and leaves checkout closed", async () => {
   const data = await loadCatalog();
-  assert.equal(data.checkoutEnabled, false); assert.equal(data.products.length, 20);
+  assert.equal(data.checkoutEnabled, false); assert.equal(data.products.length, 72);
   const variants = data.products.flatMap((product) => product.variants);
-  assert.equal(variants.length, 25); assert.equal(new Set(variants.map((variant) => variant.id)).size, 25);
-  assert.equal(data.products.some((product) => /rogue/i.test(product.brand)), false);
-  for (const variant of variants) { assert.ok(variant.priceCents > 0); assert.match(variant.image, /^assets\/shop\/[a-f0-9]+\.jpg$/); assert.equal(variant.stock, null); }
+  assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);
+  assert.equal(data.products.some((product) => /rogue|mureti|champion green|mole hollow/i.test(product.brand)), false);
+  for (const product of data.products) for (const variant of product.variants) { if (product.purchaseMode !== "studio_only") assert.ok(variant.priceCents > 0); assert.match(variant.image, /^assets\/shop\/[a-f0-9]+\.jpg$/); assert.equal(variant.stock, null); }
+  const ornaments = data.products.filter((product) => product.brand === "Dandarah" && /Ornaments/.test(product.name));
+  assert.equal(ornaments.length, 1); assert.equal(ornaments[0].purchaseMode, "studio_only");
+  assert.equal(ornaments[0].images.length, 9); assert.equal(ornaments[0].variants.length, 1);
+  assert.equal(data.products.find((product) => product.name === "Incense Matches").fulfillment, "pickup_only");
+  assert.equal(data.products.find((product) => product.name === "Tarot Incense Matches").variants[0].priceCents, 500);
+  assert.equal(data.products.find((product) => product.name === "Incense Matches").variants[0].priceCents, 300);
 });

@@ -45,15 +45,22 @@ function TopNav({ mobile }) {
                 <a href="halotherapy.html" role="menuitem">Halotherapy</a>
                 <a href="/contrast-therapy" role="menuitem">Contrast Therapy</a>
                 <a href="/massage" role="menuitem">Massage</a>
-                <a href="retail.html" role="menuitem">Retail</a>
+
               </div>
             </div>
             <a href="memberships.html">Memberships</a>
             <a href="packages.html">Packages</a>
-            <a href="faq.html">FAQ</a>
-            <a href="/gift-cards.html">Gift Cards</a>
             <a href="about.html">About</a>
-            <a href="/thorne-supplements.html">Thorne Supplements</a>
+            <a href="faq.html">FAQ</a>
+            <details className="nav__dropdown nav__retail">
+              <summary className="nav__dropdown-trigger">Shop</summary>
+              <div className="nav__dropdown-menu">
+                <a href="/retail.html">Shop Areté Retail</a>
+                <a href="/gift-cards.html">Gift Cards</a>
+                <a href="/thorne-supplements.html">Thorne Supplements</a>
+              </div>
+            </details>
+
             <a href={DECOR_URL} target="_blank" rel="noopener noreferrer">Decor</a>
             <a href="https://aretefloattank.floathelm.com/booking" target="_blank" rel="noopener noreferrer" className="nav__cta" style={{ backgroundColor: "rgb(13, 27, 62)" }}>Book Now</a>
           </nav>
@@ -68,13 +75,18 @@ function TopNav({ mobile }) {
           <a className="nav__mobile-sub" href="halotherapy.html">Halotherapy</a>
           <a className="nav__mobile-sub" href="/contrast-therapy">Contrast Therapy</a>
           <a className="nav__mobile-sub" href="/massage">Massage</a>
-          <a className="nav__mobile-sub" href="retail.html">Retail</a>
+
           <a href="memberships.html">Memberships</a>
           <a href="packages.html">Packages</a>
-          <a href="faq.html">FAQ</a>
-          <a href="/gift-cards.html">Gift Cards</a>
           <a href="about.html">About</a>
-          <a href="/thorne-supplements.html">Thorne Supplements</a>
+          <a href="faq.html">FAQ</a>
+          <details className="nav__mobile-retail nav__retail">
+            <summary>Shop</summary>
+            <a className="nav__mobile-sub" href="/retail.html">Shop Areté Retail</a>
+            <a className="nav__mobile-sub" href="/gift-cards.html">Gift Cards</a>
+            <a className="nav__mobile-sub" href="/thorne-supplements.html">Thorne Supplements</a>
+          </details>
+
           <a href={DECOR_URL} target="_blank" rel="noopener noreferrer">Decor</a>
           <a href="https://aretefloattank.floathelm.com/booking" target="_blank" rel="noopener noreferrer" className="nav__mobile-cta">Book Now</a>
         </div>
@@ -124,7 +136,11 @@ const RETAIL_CATALOG = JSON.parse(document.getElementById("retail-catalog-data")
 const retailMoney = (cents) => Number.isInteger(cents) && cents > 0
   ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100)
   : "Price coming soon";
-const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : "Sold out";
+const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : preview ? "Stock being checked" : "Sold out";
+
+const retailProductLabel = (product, variant, preview) => product.purchaseMode === "studio_only" ? "Available in studio only" : retailStockLabel(variant, preview);
+const retailProductPrice = (product, variant) => product.priceRangeCents
+  ? `${retailMoney(product.priceRangeCents[0])}–${retailMoney(product.priceRangeCents[1])}` : retailMoney(variant.priceCents);
 
 async function shopRequest(action, body, signal) {
   const response = await fetch(action === "checkout" ? "/.netlify/functions/shop-checkout" : `/.netlify/functions/shop?action=${action}`, {
@@ -143,7 +159,7 @@ function ProductCard({ product, onOpen, onAdd, preview }) {
     <article className="shop-product">
       <button className="shop-product__image" onClick={() => onOpen(product, variantIndex)} aria-label={`View ${product.name}`}>
         <img src={variant.image} alt={`${product.name}${variant.name ? ` in ${variant.name}` : ""}`} loading="lazy" width="1000" height="1000" />
-        <span className="shop-product__status">{retailStockLabel(variant, preview)}</span>
+        <span className="shop-product__status">{retailProductLabel(product, variant, preview)}</span>
       </button>
       <div className="shop-product__body">
         <p className="shop-product__brand">{product.brand}</p>
@@ -157,10 +173,11 @@ function ProductCard({ product, onOpen, onAdd, preview }) {
           </label>
         ) : variant.name ? <p className="shop-product__option">{variant.name}</p> : null}
         <div className="shop-product__bottom">
-          <p className={`shop-product__price ${variant.priceCents === null ? "shop-product__price--pending" : ""}`}>{retailMoney(variant.priceCents)}</p>
-          <button className="shop-product__details" onClick={() => onOpen(product, variantIndex)}>View details</button>
+          <p className={`shop-product__price ${variant.priceCents === null ? "shop-product__price--pending" : ""}`}>{retailProductPrice(product, variant)}</p>
+          <button className="shop-product__details" onClick={() => onOpen(product, variantIndex)}>{product.purchaseMode === "studio_only" ? "See styles" : "View details"}</button>
         </div>
-        <button className="shop-add" disabled={!preview && !(variant.stock > 0)} onClick={() => onAdd(product, variantIndex)}>{preview ? "Try in bag" : variant.stock > 0 ? "Add to bag" : retailStockLabel(variant, preview)}</button>
+        {product.fulfillment === "pickup_only" && <p className="shop-product__fulfillment">Pickup only</p>}
+        {product.purchaseMode === "studio_only" ? <p className="shop-product__studio">Purchase in studio · selection varies</p> : <button className="shop-add" disabled={!preview && !(variant.stock > 0)} onClick={() => onAdd(product, variantIndex)}>{preview ? "Try in bag" : variant.stock > 0 ? "Add to bag" : retailStockLabel(variant, preview)}</button>}
       </div>
     </article>
   );
@@ -183,7 +200,10 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   const shippingController = React.useRef(null);
   const checkoutController = React.useRef(null);
   const allVariants = new Map(catalog.products.flatMap((product) => product.variants.map((variant) => [variant.id, { product, variant }])));
-  const items = bag.filter((line) => allVariants.has(line.variantId));
+  const items = bag.filter((line) => allVariants.has(line.variantId) && allVariants.get(line.variantId).product.purchaseMode !== "studio_only");
+  const pickupItems = items.filter((line) => allVariants.get(line.variantId).product.fulfillment === "pickup_only");
+  const pickupOnly = pickupItems.length > 0;
+  useEffect(() => { if (pickupOnly) setFulfillment("pickup"); }, [pickupOnly]);
   const preview = !catalog.checkoutEnabled;
   const localSubtotal = items.reduce((sum, line) => sum + allVariants.get(line.variantId).variant.priceCents * line.quantity, 0);
   const quoteKey = JSON.stringify([bag, fulfillment, memberCode, shippingToken]);
@@ -256,8 +276,9 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
       })}</ul>
       <fieldset className="shop-bag__delivery" disabled={checkoutBusy}><legend>How would you like your order?</legend>
         <label><input type="radio" name="shop-delivery" checked={fulfillment === "pickup"} onChange={() => setFulfillment("pickup")} /><span><strong>Pick up at Areté</strong><small>Free · Carrboro, NC</small></span></label>
-        <label><input type="radio" name="shop-delivery" checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>See shipping prices before payment</small></span></label>
+        <label><input type="radio" name="shop-delivery" disabled={pickupOnly} checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>See shipping prices before payment</small></span></label>
       </fieldset>
+      {pickupOnly && <p className="shop-bag__pickup-note" role="note">{pickupItems.map((line) => allVariants.get(line.variantId).product.name).join(", ")} {pickupItems.length === 1 ? "is" : "are"} pickup only. This bag is set to free pickup. Remove pickup-only items if you’d like the other items shipped.</p>}
       {fulfillment === "shipping" && <form className="shop-address" onSubmit={calculateShipping}>
         <p>Shipping within the United States</p>
         <label>Full name<input autoComplete="shipping name" required maxLength="100" {...field("name")} /></label>
@@ -287,7 +308,7 @@ function RetailShop() {
   const [bag, setBag] = useState(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem("arete-retail-bag-v1") || "[]");
-      const known = new Set(RETAIL_CATALOG.products.flatMap((product) => product.variants.map((variant) => variant.id)));
+      const known = new Set(RETAIL_CATALOG.products.filter((product) => product.purchaseMode !== "studio_only").flatMap((product) => product.variants.map((variant) => variant.id)));
       return Array.isArray(saved) ? saved.filter((line) => known.has(line?.variantId) && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= 20).slice(0,25) : [];
     } catch { return []; }
   });
@@ -300,7 +321,7 @@ function RetailShop() {
     (category === "All" || product.category === category) &&
     `${product.name} ${product.brand} ${product.variants.map((variant) => variant.name).join(" ")}`.toLocaleLowerCase().includes(search)
   );
-  const openProduct = (product, index) => setSelected({ product, index });
+  const openProduct = (product, index) => setSelected({ product, index, photoIndex: 0 });
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal();
@@ -325,6 +346,7 @@ function RetailShop() {
   }, []);
 
   const addToBag = (product, index) => {
+    if (product.purchaseMode === "studio_only") return;
     const variant = product.variants[index];
     if (!preview && !(variant.stock > 0)) return;
     setBag((current) => {
@@ -337,6 +359,8 @@ function RetailShop() {
   };
 
   const option = selected?.product.variants[selected.index];
+  const photos = selected?.product.images?.length ? selected.product.images : option ? [{ src: option.image, alt: `${selected.product.name}${option.name ? ` in ${option.name}` : ""}` }] : [];
+  const photo = photos[selected?.photoIndex || 0] || photos[0];
   return (
     <section className="retail-shop" id="shop" aria-labelledby="shop-title">
       <div className="retail-shop__intro">
@@ -371,16 +395,19 @@ function RetailShop() {
       <dialog ref={dialog} className="shop-dialog" aria-labelledby="shop-product-title" onClose={() => setSelected(null)} onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close(); }}>
         {selected && <div className="shop-dialog__inner">
           <button className="shop-dialog__close" aria-label="Close product details" onClick={() => dialog.current.close()} autoFocus>Close <span aria-hidden="true">×</span></button>
-          <div className="shop-dialog__photo"><img src={option.image} alt={`${selected.product.name}${option.name ? ` in ${option.name}` : ""}`} width="1000" height="1000" /></div>
+          <div className="shop-dialog__photo"><img src={photo.src} alt={photo.alt} width="1000" height="1000" />
+            {photos.length > 1 && <p className="shop-gallery__caption">{photo.alt}</p>}
+            {photos.length > 1 && <div className="shop-gallery" aria-label="Product photos">{photos.map((image, index) => <button key={`${image.src}-${index}`} aria-label={`Show photo: ${image.alt}`} aria-pressed={(selected.photoIndex || 0) === index} onClick={() => setSelected({ ...selected, photoIndex: index })}><img src={image.src} alt={image.alt} width="100" height="100" loading="lazy" /></button>)}</div>}
+          </div>
           <div className="shop-dialog__content">
             <p className="shop-product__brand">{selected.product.brand}</p>
             <h2 id="shop-product-title">{selected.product.name}</h2>
-            <p className="shop-dialog__price">{retailMoney(option.priceCents)}</p>
-            {selected.product.variants.length > 1 ? <label className="shop-option"><span>Choose an option</span><select value={selected.index} onChange={(event) => setSelected({ ...selected, index: Number(event.target.value) })}>{selected.product.variants.map((variant, index) => <option key={variant.id} value={index}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
-            <p className="shop-dialog__availability">{retailStockLabel(option, preview)}</p>
-            <button className="shop-add" disabled={!preview && !(option.stock > 0)} onClick={() => addToBag(selected.product, selected.index)}>{preview ? "Try in bag" : option.stock > 0 ? "Add to bag" : retailStockLabel(option, preview)}</button>
+            <p className="shop-dialog__price">{retailProductPrice(selected.product, option)}</p>
+            {selected.product.variants.length > 1 ? <label className="shop-option"><span>Choose an option</span><select value={selected.index} onChange={(event) => setSelected({ ...selected, index: Number(event.target.value), photoIndex: 0 })}>{selected.product.variants.map((variant, index) => <option key={variant.id} value={index}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
+            <p className="shop-dialog__availability">{retailProductLabel(selected.product, option, preview)}{selected.product.fulfillment === "pickup_only" ? " · Pickup only" : ""}</p>
+            {selected.product.purchaseMode !== "studio_only" && <button className="shop-add" disabled={!preview && !(option.stock > 0)} onClick={() => addToBag(selected.product, selected.index)}>{preview ? "Try in bag" : option.stock > 0 ? "Add to bag" : retailStockLabel(option, preview)}</button>}
             <div className="shop-dialog__description">{selected.product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
-            <p className="shop-dialog__sku">Product code: {option.sku}</p>
+            {selected.product.purchaseMode !== "studio_only" && <p className="shop-dialog__sku">Product code: {option.sku}</p>}
           </div>
         </div>}
       </dialog>

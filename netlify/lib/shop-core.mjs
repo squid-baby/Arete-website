@@ -29,6 +29,7 @@ export function normalizeCart(items, catalog) {
   const selected = new Map();
   for (const item of items) {
     const variant = variants.get(item?.variantId);
+    if (variant?.product.purchaseMode === "studio_only") throw new ShopError(`${variant.product.name} is available for purchase in the studio only.`);
     if (!variant || !Number.isInteger(variant.priceCents) || variant.priceCents <= 0) throw new ShopError("An item in your bag is no longer available. Please refresh the shop.");
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) throw new ShopError("Please choose a quantity between 1 and 20.");
     const quantity = (selected.get(variant.id)?.quantity || 0) + item.quantity;
@@ -42,6 +43,11 @@ export function normalizeCart(items, catalog) {
 export function quoteCart(body, catalog, env) {
   const lines = normalizeCart(body.items, catalog);
   if (!["pickup", "shipping"].includes(body.fulfillment)) throw new ShopError("Please choose pickup or shipping.");
+  if (body.fulfillment === "shipping") {
+    const variants = variantIndex(catalog);
+    const restricted = lines.find((line) => variants.get(line.variantId).product.fulfillment === "pickup_only");
+    if (restricted) throw new ShopError(`${restricted.name} is pickup only. Choose pickup for this bag, or remove that item to have the rest shipped.`);
+  }
   const code = String(body.memberCode || "").trim().toUpperCase();
   if (code.length > 64) throw new ShopError("Please check your discount code.");
   const memberDiscount = code ? equalSecret(code, String(env.SHOP_MEMBER_CODE || "").trim().toUpperCase()) : false;

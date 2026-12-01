@@ -63,15 +63,22 @@ function TopNav({ mobile }) {
                 <a href="halotherapy.html" role="menuitem">Halotherapy</a>
                 <a href="/contrast-therapy" role="menuitem">Contrast Therapy</a>
                 <a href="/massage" role="menuitem">Massage</a>
-                <a href="retail.html" role="menuitem">Retail</a>
+
               </div>
             </div>
             <a href="memberships.html">Memberships</a>
             <a href="packages.html">Packages</a>
-            <a href="faq.html">FAQ</a>
-            <a href="/gift-cards.html">Gift Cards</a>
             <a href="about.html">About</a>
-            <a href="/thorne-supplements.html">Thorne Supplements</a>
+            <a href="faq.html">FAQ</a>
+            <details className="nav__dropdown nav__retail">
+              <summary className="nav__dropdown-trigger">Shop</summary>
+              <div className="nav__dropdown-menu">
+                <a href="/retail.html">Shop Areté Retail</a>
+                <a href="/gift-cards.html">Gift Cards</a>
+                <a href="/thorne-supplements.html">Thorne Supplements</a>
+              </div>
+            </details>
+
             <a href={DECOR_URL} target="_blank" rel="noopener noreferrer">Decor</a>
             <a href={BOOK.general} target="_blank" rel="noopener noreferrer" className="nav__cta" style={{ backgroundColor: "rgb(13, 27, 62)" }}>Book Now</a>
           </nav>
@@ -86,13 +93,18 @@ function TopNav({ mobile }) {
           <a className="nav__mobile-sub" href="halotherapy.html">Halotherapy</a>
           <a className="nav__mobile-sub" href="/contrast-therapy">Contrast Therapy</a>
           <a className="nav__mobile-sub" href="/massage">Massage</a>
-          <a className="nav__mobile-sub" href="retail.html">Retail</a>
+
           <a href="memberships.html">Memberships</a>
           <a href="packages.html">Packages</a>
-          <a href="faq.html">FAQ</a>
-          <a href="/gift-cards.html">Gift Cards</a>
           <a href="about.html">About</a>
-          <a href="/thorne-supplements.html">Thorne Supplements</a>
+          <a href="faq.html">FAQ</a>
+          <details className="nav__mobile-retail nav__retail">
+            <summary>Shop</summary>
+            <a className="nav__mobile-sub" href="/retail.html">Shop Areté Retail</a>
+            <a className="nav__mobile-sub" href="/gift-cards.html">Gift Cards</a>
+            <a className="nav__mobile-sub" href="/thorne-supplements.html">Thorne Supplements</a>
+          </details>
+
           <a href={DECOR_URL} target="_blank" rel="noopener noreferrer">Decor</a>
           <a href={BOOK.general} target="_blank" rel="noopener noreferrer" className="nav__mobile-cta">Book Now</a>
         </div>

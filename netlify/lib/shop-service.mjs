@@ -36,7 +36,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   let accountVerified = false;
 
   const configured = () => Boolean(!preview && stripe && env.STRIPE_EXPECTED_ACCOUNT && env.STRIPE_WEBHOOK_SECRET && env.SHOP_ADMIN_KEY?.length >= 32 && (mode === "test" || mode === "live") && (mode !== "live" || (env.CONTEXT === "production" && origin === "https://floatarete.com")) && (mode !== "live" || /^(?:sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "")) && (mode !== "test" || /^(?:sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "")));
-  const shippingReady = () => Boolean(shippingConfig.enabled && env.SHIPPO_API_KEY && shippingConfig.rules?.length && [...variants.keys()].every((id) => shippingConfig.weightsOz?.[id]?.verified && shippingConfig.weightsOz[id].value > 0));
+  const shippingReady = () => Boolean(shippingConfig.enabled && env.SHIPPO_API_KEY && shippingConfig.rules?.length && [...variants.values()].filter((variant) => variant.product.purchaseMode !== "studio_only" && variant.product.fulfillment !== "pickup_only").every((variant) => shippingConfig.weightsOz?.[variant.id]?.verified && shippingConfig.weightsOz[variant.id].value > 0));
   const ready = () => Boolean(configured() && catalog.checkoutEnabled && env.SHOP_CHECKOUT_ENABLED === "1" && env.SHOP_TAX_READY === "1" && (mode === "test" || shippingReady()));
 
   async function verifyAccount() {
