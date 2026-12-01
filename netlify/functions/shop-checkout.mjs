@@ -1,11 +1,11 @@
 import { shopRuntime } from "../lib/shop-runtime.mjs";
 import { json } from "../lib/shop-service.mjs";
 
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
     const url = new URL(request.url);
     url.searchParams.set("action", "checkout");
-    return await (await shopRuntime()).handle(new Request(url, request), { allowCheckout: true });
+    return await (await shopRuntime(context)).handle(new Request(url, request), { allowCheckout: true });
   } catch { return json({ error: "Checkout is temporarily unavailable. Please try again shortly." }, 503); }
 }
 

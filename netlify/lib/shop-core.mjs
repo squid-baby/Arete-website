@@ -5,6 +5,9 @@ export class ShopError extends Error {
 }
 
 export const ONLINE_STOCK_BUFFER = 1;
+export function shopEnvironment(env, platformContext = {}) {
+  return { ...env, CONTEXT: platformContext.deploy?.context || env.CONTEXT };
+}
 export function catalogForContext(catalog, env) {
   const isolatedTest = env.SHOP_MODE === "test" && env.SHOP_CHECKOUT_ENABLED === "1" && ["deploy-preview", "branch-deploy", "dev"].includes(env.CONTEXT);
   return isolatedTest ? { ...catalog, checkoutEnabled: true } : catalog;

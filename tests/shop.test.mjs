@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { readFile } from "node:fs/promises";
-import { catalogForContext } from "../netlify/lib/shop-core.mjs";
+import { catalogForContext, shopEnvironment } from "../netlify/lib/shop-core.mjs";
 
 test("sandbox checkout can open in an approved preview without opening production", () => {
   const source = { checkoutEnabled: false, products: [] };
@@ -10,6 +10,8 @@ test("sandbox checkout can open in an approved preview without opening productio
   assert.equal(catalogForContext(source, testSettings).checkoutEnabled, true);
   for (const override of [{ CONTEXT: "production" }, { CONTEXT: undefined }, { SHOP_MODE: "live" }, { SHOP_CHECKOUT_ENABLED: "0" }]) assert.equal(catalogForContext(source, { ...testSettings, ...override }).checkoutEnabled, false);
   assert.equal(source.checkoutEnabled, false);
+  assert.equal(catalogForContext(source, shopEnvironment({ ...testSettings, CONTEXT: undefined }, { deploy: { context: "deploy-preview" } })).checkoutEnabled, true);
+  assert.equal(catalogForContext(source, shopEnvironment(testSettings, { deploy: { context: "production" } })).checkoutEnabled, false);
 });
 import { emptyStock, inventoryDeductions, reviewInventory, normalizeCart, quoteCart, reserveStock, attachSession, settleSession, updateInventory, signQuote, readQuote, cartHash } from "../netlify/lib/shop-core.mjs";
 import { createShopService, loadCatalog } from "../netlify/lib/shop-service.mjs";

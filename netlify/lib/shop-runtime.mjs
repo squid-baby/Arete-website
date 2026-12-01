@@ -2,12 +2,12 @@ import { getStore } from "@netlify/blobs";
 import Stripe from "stripe";
 import { readFile } from "node:fs/promises";
 import { createShopService, loadCatalog } from "./shop-service.mjs";
-import { catalogForContext } from "./shop-core.mjs";
+import { catalogForContext, shopEnvironment } from "./shop-core.mjs";
 
 let service;
-export async function shopRuntime() {
+export async function shopRuntime(platformContext) {
   if (!service) {
-    const env = process.env;
+    const env = shopEnvironment(process.env, platformContext);
     const catalog = catalogForContext(await loadCatalog(), env);
     const shippingConfig = JSON.parse(await readFile("shop-shipping.json", "utf8"));
     const mode = env.SHOP_MODE === "live" && env.CONTEXT === "production" ? "live" : "test";
