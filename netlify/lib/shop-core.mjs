@@ -51,6 +51,7 @@ export function quoteCart(body, catalog, env) {
     const variants = variantIndex(catalog);
     const restricted = lines.find((line) => variants.get(line.variantId).product.fulfillment === "pickup_only");
     if (restricted) throw new ShopError(`${restricted.name} is pickup only. Choose pickup for this bag, or remove that item to have the rest shipped.`);
+    if (body.address) shippingDestination(lines, body.address, catalog);
   }
   const code = String(body.memberCode || "").trim().toUpperCase();
   if (code.length > 64) throw new ShopError("Please check your discount code.");
@@ -93,6 +94,21 @@ export function normalizeAddress(value) {
   if (!value || value.country !== "US") throw new ShopError("Shipping is currently available within the United States.");
   const address = Object.fromEntries(["name", "street1", "street2", "city", "state", "zip", "country"].map((key) => [key, String(value[key] || "").trim()]));
   if (["name", "street1", "city", "state", "zip"].some((key) => !address[key] || address[key].length > 150) || address.street2.length > 150 || !/^[A-Z]{2}$/.test(address.state) || !/^\d{5}(?:-\d{4})?$/.test(address.zip)) throw new ShopError("Please enter your full shipping address.");
+  return address;
+}
+
+export function needsGroundShipping(lines, catalog) {
+  const variants = variantIndex(catalog);
+  return lines.some((line) => variants.get(line.variantId)?.product.fulfillment === "ground_only");
+}
+
+export function shippingDestination(lines, value, catalog) {
+  const address = normalizeAddress(value);
+  // Military ZIP prefixes remain restricted even if the city/state was mistyped.
+  const military = /^(?:AA|AE|AP)$/.test(address.state) || /^(?:09\d|340|96[2-6])/.test(address.zip) || /\b(?:A\.?P\.?O\.?|F\.?P\.?O\.?|D\.?P\.?O\.?)\b/i.test(address.city);
+  if (military && needsGroundShipping(lines, catalog)) {
+    throw new ShopError("The hand sanitizer in this bag cannot be shipped to APO, FPO or DPO addresses. Choose pickup, or remove the sanitizer to ship the other items.");
+  }
   return address;
 }
 

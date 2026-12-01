@@ -196,6 +196,7 @@ function ProductCard({ product, onOpen, onAdd, preview }) {
           <button className="shop-product__details" onClick={() => onOpen(product, variantIndex)}>{product.purchaseMode === "studio_only" ? "See styles" : "View details"}</button>
         </div>
         {product.fulfillment === "pickup_only" && <p className="shop-product__fulfillment">Pickup only</p>}
+        {product.fulfillment === "ground_only" && <p className="shop-product__fulfillment">Ships by USPS ground</p>}
         {product.purchaseMode === "studio_only" ? <p className="shop-product__studio">Purchase in studio · selection varies</p> : <button className="shop-add" disabled={!preview && !(variant.stock > 0)} onClick={() => onAdd(product, variantIndex)}>{preview ? "Try in bag" : variant.stock > 0 ? "Add to bag" : retailStockLabel(variant, preview)}</button>}
       </div>
     </article>
@@ -218,10 +219,13 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   const items = bag.filter((line) => allVariants.has(line.variantId) && allVariants.get(line.variantId).product.purchaseMode !== "studio_only");
   const pickupItems = items.filter((line) => allVariants.get(line.variantId).product.fulfillment === "pickup_only");
   const pickupOnly = pickupItems.length > 0;
+  const groundOnly = items.some((line) => allVariants.get(line.variantId).product.fulfillment === "ground_only");
   useEffect(() => { if (pickupOnly) setFulfillment("pickup"); }, [pickupOnly]);
   const preview = !catalog.checkoutEnabled;
   const localSubtotal = items.reduce((sum, line) => sum + allVariants.get(line.variantId).variant.priceCents * line.quantity, 0);
-  const quoteKey = JSON.stringify([bag, fulfillment, memberCode]);
+  const completeAddress = fulfillment === "shipping" && ["name", "street1", "city"].every((key) => address[key].trim()) && /^[A-Z]{2}$/.test(address.state) && /^[0-9]{5}(-[0-9]{4})?$/.test(address.zip) ? address : null;
+  const destinationKey = completeAddress ? JSON.stringify(completeAddress) : "";
+  const quoteKey = JSON.stringify([bag, fulfillment, memberCode, destinationKey]);
   const quote = quoteResult?.requestKey === quoteKey ? quoteResult : null;
   const policy = catalog.shippingPolicy || RETAIL_CATALOG.shippingPolicy;
   const merchandiseCents = quote?.merchandiseCents ?? localSubtotal;
@@ -232,11 +236,11 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
     const controller = new AbortController();
     setQuote(null); setQuoteError(""); setCheckoutError(""); attempt.current = null;
     if (bag.length) {
-      shopRequest("quote", { items: bag, fulfillment, memberCode }, controller.signal)
+      shopRequest("quote", { items: bag, fulfillment, memberCode, ...(completeAddress ? { address: completeAddress } : {}) }, controller.signal)
         .then((value) => { if (!controller.signal.aborted) setQuote({ ...value, requestKey: quoteKey }); }).catch((error) => { if (error.name !== "AbortError") setQuoteError(error.message); });
     }
     return () => controller.abort();
-  }, [bag, fulfillment, memberCode, catalog]);
+  }, [bag, fulfillment, memberCode, catalog, destinationKey]);
 
   // A changed destination starts a new checkout attempt, even though the fee is flat.
   useEffect(() => {
@@ -287,6 +291,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
       </fieldset>
       <ShopPreparation fulfillment={fulfillment} />
       {pickupOnly && <p className="shop-bag__pickup-note" role="note">{pickupItems.map((line) => allVariants.get(line.variantId).product.name).join(", ")} {pickupItems.length === 1 ? "is" : "are"} pickup only. This bag is set to free pickup. Remove pickup-only items if you’d like the other items shipped.</p>}
+      {groundOnly && fulfillment === "shipping" && <p className="shop-bag__pickup-note" role="note">This bag ships by USPS ground because it contains hand sanitizer. Sanitizer cannot be shipped to APO, FPO or DPO addresses. Free pickup is also available.</p>}
       {fulfillment === "shipping" && <>
         <p className="shop-bag__shipping-note" role="status">{shippingCents === 0 ? "Your order qualifies for free shipping." : `Add ${retailMoney(Math.max(0, policy.freeShippingMinimumCents - merchandiseCents))} more after discounts for free shipping.`}<span>Standard USPS shipping within the United States. The {retailMoney(policy.freeShippingMinimumCents)} minimum is after discounts and before tax.</span></p>
         <form ref={addressForm} className="shop-address" onSubmit={(event) => event.preventDefault()}>
@@ -418,7 +423,7 @@ function RetailShop() {
             <h2 id="shop-product-title">{selected.product.name}</h2>
             <p className="shop-dialog__price">{retailProductPrice(selected.product, option)}</p>
             {selected.product.variants.length > 1 ? <label className="shop-option"><span>Choose an option</span><select value={selected.index} onChange={(event) => setSelected({ ...selected, index: Number(event.target.value), photoIndex: 0 })}>{selected.product.variants.map((variant, index) => <option key={variant.id} value={index}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
-            <p className="shop-dialog__availability">{retailProductLabel(selected.product, option, preview)}{selected.product.fulfillment === "pickup_only" ? " · Pickup only" : ""}</p>
+            <p className="shop-dialog__availability">{retailProductLabel(selected.product, option, preview)}{selected.product.fulfillment === "pickup_only" ? " · Pickup only" : selected.product.fulfillment === "ground_only" ? " · Ships by USPS ground" : ""}</p>
             {selected.product.purchaseMode !== "studio_only" && <button className="shop-add" disabled={!preview && !(option.stock > 0)} onClick={() => addToBag(selected.product, selected.index)}>{preview ? "Try in bag" : option.stock > 0 ? "Add to bag" : retailStockLabel(option, preview)}</button>}
             <div className="shop-dialog__description">{selected.product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
             {selected.product.purchaseMode !== "studio_only" && <p className="shop-dialog__sku">Product code: {option.sku}</p>}

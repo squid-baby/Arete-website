@@ -1,5 +1,6 @@
 {
   "enabled": false,
+  "fulfillmentReviewed": false,
   "carrier": "USPS",
   "serviceSelection": "cheapest_suitable_usps_at_fulfillment",
   "origin": {

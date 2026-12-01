@@ -73,7 +73,8 @@ function harness(options = {}) {
     webhooks: sdk.webhooks,
   };
   const settings = { ...env, ...options.env };
-  const service = createShopService({ catalog: options.catalog || catalog, store, stripe, env: settings, shippingConfig: options.shippingConfig, fetchImpl: options.fetchImpl, preview: options.preview || false, now: () => options.time || time });
+  const taxConfig = options.taxConfig || { products: { sauce: { code: "txcd_40040000", verified: true } } };
+  const service = createShopService({ catalog: options.catalog || catalog, store, stripe, env: settings, shippingConfig: options.shippingConfig, taxConfig, fetchImpl: options.fetchImpl, preview: options.preview || false, now: () => options.time || time });
   async function request(action, data, { method = "POST", headers = {}, allowCheckout = action === "checkout" } = {}) {
     return service.handle(new Request(`${settings.SHOP_ORIGIN}/.netlify/functions/shop?action=${action}`, { method, headers: { "content-type": "application/json", origin: settings.SHOP_ORIGIN, ...headers }, ...(["GET", "HEAD"].includes(method) ? {} : { body: JSON.stringify(data) }) }), { allowCheckout });
   }
@@ -197,6 +198,97 @@ test("studio galleries and pickup-only items do not require shipping weights to 
   const h = harness({ catalog: restricted, env: { SHOP_MODE: "live", STRIPE_SECRET_KEY: "rk_live_test_fixture", CONTEXT: "production", SHOP_ORIGIN: "https://floatarete.com", SHIPPO_API_KEY: "test-only" }, shippingConfig: { enabled: true, rules: [{}], weightsOz: { "patch-blue": { value: 2, verified: true } } } });
   const result = await (await h.request("catalog", null, { method: "GET" })).json();
   assert.equal(result.checkoutEnabled, true);
+});
+
+test("ground-only sanitizer cannot be sent to military addresses, even with free shipping or client overrides", async () => {
+  for (const price of [9000, 10000]) {
+    const data = flatCatalog(price);
+    data.products[0].fulfillment = "ground_only";
+    data.products[0].name = "Hand sanitizer";
+    let carrierRequests = 0;
+    const h = harness({ catalog: data, shippingConfig: { enabled: true }, fetchImpl: async () => { carrierRequests++; throw Error("Carrier must not be contacted"); } });
+    const before = h.store.read();
+    for (const destination of [
+      { state: "AA", city: "APO", zip: "34002" }, { state: "AE", city: "FPO", zip: "09012" },
+      { state: "AP", city: "DPO", zip: "96205" }, { state: "NC", city: "A.P.O.", zip: "27510" },
+      { state: "NC", city: "Carrboro", zip: "09012" }, { state: "FL", city: "Apopka", zip: "34002" },
+      { state: "CA", city: "San Diego", zip: "96605-1234" },
+    ]) for (const action of ["quote", "shipping", "checkout"]) {
+      const result = await h.request(action, body({ fulfillment: "shipping", address: { ...address, ...destination }, shippingGroundOnly: false, productFulfillment: "standard", shippingCents: 0 }));
+      assert.equal(result.status, 400);
+      assert.match((await result.json()).error, /APO, FPO or DPO/);
+    }
+    assert.equal(carrierRequests, 0);
+    assert.equal(h.calls.customers.length, 0); assert.equal(h.calls.sessions.length, 0);
+    assert.deepEqual(h.store.read(), before);
+  }
+});
+
+test("mixed ground-only bags can ship to ordinary US addresses or use free pickup", async () => {
+  const data = flatCatalog(9000); data.products[0].fulfillment = "ground_only";
+  const h = harness({ catalog: data, shippingConfig: { enabled: true } });
+  const items = [{ variantId: "patch-blue", quantity: 1 }, { variantId: "sauce-mild", quantity: 1 }];
+  const destination = { ...address, city: "Apopka", state: "FL", zip: "32703" };
+  assert.equal((await h.request("checkout", body({ items, fulfillment: "shipping", address: destination }))).status, 200);
+  const params = h.calls.sessions[0].params;
+  assert.equal(params.shipping_options[0].shipping_rate_data.display_name, "USPS ground shipping");
+  assert.equal(params.shipping_options[0].shipping_rate_data.fixed_amount.amount, 1000);
+  assert.equal(params.shipping_options[0].shipping_rate_data.tax_behavior, "exclusive");
+  assert.equal(params.shipping_options[0].shipping_rate_data.tax_code, "txcd_92010001");
+  const pickup = harness({ catalog: data });
+  assert.equal((await pickup.request("checkout", body({ items, fulfillment: "pickup" }))).status, 200);
+  assert.equal(pickup.calls.sessions[0].params.shipping_options, undefined);
+});
+
+test("legacy carrier pricing cannot offer unreviewed air services for ground-only goods", async () => {
+  const data = structuredClone(catalog); data.products[0].fulfillment = "ground_only";
+  let carrierRequests = 0;
+  const h = harness({ catalog: data, shippingConfig: { enabled: true }, env: { SHIPPO_API_KEY: "test-only" }, fetchImpl: async () => { carrierRequests++; throw Error("No quote request expected"); } });
+  assert.equal((await h.request("shipping", body({ fulfillment: "shipping", address }))).status, 503);
+  assert.equal(carrierRequests, 0);
+});
+
+test("flat-fee live checkout requires fulfillment review but not weights for unavailable products", async () => {
+  const settings = { SHOP_MODE: "live", STRIPE_SECRET_KEY: "rk_live_test_fixture", CONTEXT: "production", SHOP_ORIGIN: "https://floatarete.com" };
+  for (const reviewed of [false, undefined, true]) {
+    const data = flatCatalog();
+    const h = harness({ catalog: data, env: settings, shippingConfig: { enabled: true, fulfillmentReviewed: reviewed, weightsOz: {}, rules: [] } });
+    assert.equal((await (await h.request("catalog", undefined, { method: "GET" })).json()).checkoutEnabled, reviewed === true);
+  }
+  for (const options of [{ env: { ...settings, SHOP_CHECKOUT_ENABLED: "0" } }, { catalog: { ...flatCatalog(), checkoutEnabled: false }, env: settings }, { env: settings, shippingConfig: { enabled: false, fulfillmentReviewed: true } }]) {
+    const h = harness({ catalog: flatCatalog(), env: settings, shippingConfig: { enabled: true, fulfillmentReviewed: true }, ...options });
+    assert.equal((await (await h.request("catalog", undefined, { method: "GET" })).json()).checkoutEnabled, false);
+  }
+});
+
+test("mixed groceries and candy use their own reviewed tax categories, ignoring client and legacy overrides", async () => {
+  const data = structuredClone(catalog); data.products[0].category = "Pantry";
+  const h = harness({ catalog: data, taxConfig: { products: { patches: { code: "txcd_40100001", verified: true }, sauce: { code: "txcd_40040000", verified: true } } } });
+  assert.equal((await h.request("checkout", body({ items: [{ variantId: "patch-blue", quantity: 1 }, { variantId: "sauce-mild", quantity: 1 }], tax_code: "txcd_00000000", taxCode: "txcd_00000000" }))).status, 200);
+  assert.deepEqual(h.calls.sessions[0].params.line_items.map(line => line.price_data.product_data.tax_code), ["txcd_40100001", "txcd_40040000"]);
+  assert.ok(h.calls.sessions[0].params.line_items.every(line => line.price_data.tax_behavior === "exclusive"));
+  assert.equal(h.calls.sessions[0].params.automatic_tax.enabled, true);
+});
+
+test("unreviewed and unsupported food tax categories never reserve stock or create payment pages", async () => {
+  for (const entry of [undefined, { code: "txcd_40100001", verified: false }, { code: "txcd_12345678", verified: true }, { code: "txcd_40060003", verified: true }]) {
+    const h = harness({ taxConfig: { products: entry ? { sauce: entry } : {} } });
+    const before = h.store.read();
+    const result = await h.request("checkout", body({ items: [{ variantId: "sauce-mild", quantity: 1 }], taxCode: "txcd_40040000" }));
+    assert.equal(result.status, 503);
+    assert.equal(h.calls.customers.length, 0); assert.equal(h.calls.sessions.length, 0);
+    assert.deepEqual(h.store.read(), before);
+    const published = await (await h.request("catalog", undefined, { method: "GET" })).json();
+    assert.equal(published.products.find(product => product.id === "sauce").variants[0].stock, 0);
+    assert.equal(published.products.find(product => product.id === "sauce").variants[0].availability, "coming_soon");
+    assert.ok(published.products.find(product => product.id === "patches").variants[0].stock > 0);
+  }
+});
+
+test("private product-tax review notes do not appear in the customer catalogue", async () => {
+  const h = harness({ taxConfig: { products: { sauce: { code: "txcd_40040000", verified: true, reviewNote: "PRIVATE_TAX_REVIEW_ONLY" } } } });
+  const text = await (await h.request("catalog", undefined, { method: "GET" })).text();
+  assert.ok(!text.includes("PRIVATE_TAX_REVIEW_ONLY")); assert.ok(!text.includes("txcd_40040000")); assert.ok(!text.includes("verified"));
 });
 
 test("simultaneous shoppers cannot both reserve the last unit", async () => {
@@ -364,7 +456,7 @@ test("a wrongly configured coupon or unconfirmed food tax category blocks checko
   for (const coupon of [{ valid: false, percent_off: 10 }, { valid: true, percent_off: 20 }, { valid: true, percent_off: 10, applies_to: { products: ["other"] } }]) {
     const h = harness({ coupon }); assert.equal((await h.request("checkout", body({ memberCode }))).status, 503); assert.equal(h.calls.sessions.length, 0);
   }
-  const h = harness({ env: { SHOP_FOOD_TAX_CODE: "" } });
+  const h = harness({ taxConfig: { products: {} } });
   assert.equal((await h.request("checkout", body({ items: [{ variantId: "sauce-mild", quantity: 1 }] }))).status, 503);
 });
 
