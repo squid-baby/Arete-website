@@ -37,6 +37,7 @@ packages.html / packages.jsx       , packages
 styles.css                         , global tokens, nav, fonts
 _redirects                         , Netlify 301 redirects
 docs/HANDOFF.md                    , full project context and what's left to build
+docs/DOMAIN.md                     , where floatarete.com is registered and who controls its DNS
 docs/SEO-PLAN.md                   , SEO checklist and schema boilerplates
 holiday.html / .css / .js          , Holiday 2026 door-hanger page at /holiday
 docs/HOLIDAY-CAMPAIGN.md           , QR codes, analytics, offer rules for /holiday
