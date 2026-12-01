@@ -237,6 +237,8 @@ test("checkout uses server prices, the private 10% coupon, and an idempotent ses
   const { params, config } = h.calls.sessions[0];
   assert.equal(params.line_items[0].price_data.unit_amount, 1399); assert.equal(params.line_items[0].quantity, 2);
   assert.equal(params.ui_mode, "hosted_page"); assert.equal(params.automatic_tax.enabled, true);
+  assert.deepEqual(params.allowed_payment_method_types, ["card"]);
+  assert.equal(params.payment_method_types, undefined);
   assert.deepEqual(params.discounts, [{ coupon: "coupon_test" }]); assert.equal(params.allow_promotion_codes, undefined);
   assert.equal(params.shipping_options, undefined); assert.equal(config.idempotencyKey, `arete-checkout-${attempt}`);
   assert.equal(h.calls.customers[0].params.shipping.address.postal_code, "27510");

@@ -149,7 +149,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
     }
     const customer = await stripe.customers.create({ ...customerData, metadata: { shop: "arete-retail", fulfillment: quote.fulfillment } }, { idempotencyKey: `arete-customer-${body.attemptId}` });
     const params = {
-      mode: "payment", ui_mode: "hosted_page", payment_method_types: ["card"],
+      mode: "payment", ui_mode: "hosted_page", allowed_payment_method_types: ["card"],
       automatic_tax: { enabled: true }, billing_address_collection: "required",
       name_collection: { individual: { enabled: true, optional: false } },
       line_items: quote.lines.map((line) => ({ quantity: line.quantity, price_data: { currency: "usd", unit_amount: line.priceCents, tax_behavior: "exclusive", product_data: { name: `${line.name}${line.option ? ` — ${line.option}` : ""}`, images: [`${origin}/${line.image}`], tax_code: variants.get(line.variantId).product.category === "Pantry" ? env.SHOP_FOOD_TAX_CODE : "txcd_99999999", metadata: { sku: line.sku, variantId: line.variantId, shop: "arete-retail" } } } })),
