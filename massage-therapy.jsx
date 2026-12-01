@@ -470,9 +470,7 @@ function Pricing({ mobile }) {
   const plans = [
   { name: "60 Min\n\n", price: "$125", note: "Targeted reset · Most asked-for", highlight: true, link: BOOK.massage60 },
   { name: "75 Min\n\n", price: "$150", note: "More time to unwind", link: BOOK.massage75 },
-  { name: "90 Min\n\n", price: "$180", note: "Full body, unhurried", link: BOOK.massage90 },
-  { name: "Couples\n", price: ",", note: "Two tables, two therapists, one room", link: BOOK.general },
-  { name: "Packages\n", price: "\n", note: "\n\n\n\n\nMonthly memberships & multi-session packs", link: BOOK.general }];
+  { name: "90 Min\n\n", price: "$180", note: "Full body, unhurried", link: BOOK.massage90 }];
 
   return (
     <section id="massage-pricing" className={`pricing ${mobile ? "pricing--mobile" : ""}`}>
