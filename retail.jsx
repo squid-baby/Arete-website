@@ -152,6 +152,25 @@ async function shopRequest(action, body, signal) {
   return value;
 }
 
+function ShopPreparation({ fulfillment }) {
+  return <p className="shop-preparation"><strong>Prepared within 3 business days.</strong>{" "}
+    {fulfillment !== "shipping" && "For pickup, please wait for your pickup-ready email before visiting Areté. "}
+    {fulfillment !== "pickup" && "Shipping transit time is additional."}
+  </p>;
+}
+
+function ShopReturns() {
+  return <details className="shop-returns">
+    <summary>14-day returns</summary>
+    <div className="shop-returns__copy">
+      <p>Request a return within 14 days of delivery or pickup. Items must be unused and unopened.</p>
+      <p>Perishable items are non-refundable. Opened personal-care items and worn accessories are not eligible for returns.</p>
+      <p>You pay return postage unless an item arrives damaged or incorrect. We cover return postage in those cases.</p>
+      <p>Email <a href="mailto:theteam@floatarete.com">theteam@floatarete.com</a> with your order reference before sending anything back.</p>
+    </div>
+  </details>;
+}
+
 function ProductCard({ product, onOpen, onAdd, preview }) {
   const [variantIndex, setVariantIndex] = useState(0);
   const variant = product.variants[variantIndex];
@@ -266,6 +285,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
         <label><input type="radio" name="shop-delivery" checked={fulfillment === "pickup"} onChange={() => setFulfillment("pickup")} /><span><strong>Pick up at Areté</strong><small>Free · Carrboro, NC</small></span></label>
         <label><input type="radio" name="shop-delivery" disabled={pickupOnly} checked={fulfillment === "shipping"} onChange={() => setFulfillment("shipping")} /><span><strong>Ship to me</strong><small>{retailMoney(policy.flatRateCents)} · Free on {retailMoney(policy.freeShippingMinimumCents)}+ after discounts</small></span></label>
       </fieldset>
+      <ShopPreparation fulfillment={fulfillment} />
       {pickupOnly && <p className="shop-bag__pickup-note" role="note">{pickupItems.map((line) => allVariants.get(line.variantId).product.name).join(", ")} {pickupItems.length === 1 ? "is" : "are"} pickup only. This bag is set to free pickup. Remove pickup-only items if you’d like the other items shipped.</p>}
       {fulfillment === "shipping" && <>
         <p className="shop-bag__shipping-note" role="status">{shippingCents === 0 ? "Your order qualifies for free shipping." : `Add ${retailMoney(Math.max(0, policy.freeShippingMinimumCents - merchandiseCents))} more after discounts for free shipping.`}<span>Standard USPS shipping within the United States. The {retailMoney(policy.freeShippingMinimumCents)} minimum is after discounts and before tax.</span></p>
@@ -279,6 +299,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
       </>}
       <form className="shop-code" onSubmit={(event) => { event.preventDefault(); setMemberCode(codeInput.trim()); }}><label htmlFor="shop-member-code">Have a discount code?</label><div><input id="shop-member-code" value={codeInput} disabled={checkoutBusy} onChange={(event) => setCodeInput(event.target.value)} maxLength="64" autoComplete="off" autoCapitalize="characters" /><button type="submit" disabled={!codeInput.trim() || checkoutBusy}>Apply</button></div>{memberCode && <button type="button" className="shop-code__remove" disabled={checkoutBusy} onClick={() => { setMemberCode(""); setCodeInput(""); }}>Remove code</button>}</form>
       <div className="shop-bag__totals" aria-live="polite"><p><span>Items</span><strong>{retailMoney(quote?.subtotalCents ?? localSubtotal)}</strong></p>{quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{shippingCents === 0 ? "Free" : retailMoney(shippingCents)}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(totalBeforeTaxCents)}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.</p></div>
+      <ShopReturns />
       {quoteError && <p role="alert" className="shop-bag__error">{quoteError}</p>}{checkoutError && <p role="alert" className="shop-bag__error">{checkoutError}</p>}
       <button className="shop-add shop-bag__checkout" disabled={preview || checkoutBusy || !quote || Boolean(quoteError)} onClick={checkout}>{preview ? "Checkout opens soon" : checkoutBusy ? "Opening secure payment…" : catalog.mode === "test" ? "Try test payment" : "Continue to payment"}</button>
     </>}
@@ -328,7 +349,7 @@ function RetailShop() {
     if (!sessionId) return;
     const controller = new AbortController();
     shopRequest("status", { sessionId }, controller.signal).then((result) => {
-      if (result.paid) { setBag([]); setOrderMessage(`Thank you. Your payment is confirmed. Order reference: ${result.reference}.${result.fulfillment === "pickup" ? " Please wait for pickup confirmation before collecting your order." : " Your order will be prepared for shipping."}`); }
+      if (result.paid) { setBag([]); setOrderMessage(`Thank you. Your payment is confirmed. Order reference: ${result.reference}. We’ll prepare your order within 3 business days.${result.fulfillment === "pickup" ? " Please wait for your pickup-ready email before visiting Areté." : " Shipping transit time is additional."}`); }
       else setOrderMessage("Your payment is still being confirmed. Please check your payment receipt before trying again.");
     }).catch((error) => { if (error.name !== "AbortError") setOrderMessage("We couldn’t confirm your payment here. Please check your Stripe receipt or contact Areté before paying again."); });
     return () => controller.abort();
@@ -362,6 +383,10 @@ function RetailShop() {
           <p><strong>Pick up at Areté</strong><span>Free pickup in Carrboro</span></p>
           <p><strong>{retailMoney(shippingPolicy.flatRateCents)} USPS shipping</strong><span>Free on orders {retailMoney(shippingPolicy.freeShippingMinimumCents)} or more</span><span>After discounts, before tax</span></p>
         </div>
+      </div>
+      <div className="retail-shop__policies" id="shop-policies">
+        <ShopPreparation />
+        <ShopReturns />
       </div>
       {preview && <div className="retail-shop__notice" role="note"><strong>A first look at the collection.</strong> These are preview prices. Try the bag while we get online ordering ready.</div>}
       {catalog.mode === "test" && <div className="retail-shop__notice" role="note"><strong>Test checkout.</strong> No real payments are being taken.</div>}
