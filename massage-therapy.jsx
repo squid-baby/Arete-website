@@ -435,7 +435,7 @@ function Deepen({ mobile }) {
   { q: "How much pressure is too much?", a: "Pressure should feel intense but not bracing, if you're holding your breath or clenching, it's too much. Tell your therapist; they'll adjust immediately. There's no prize for white-knuckling it." },
   { q: "Can I get a massage if I'm pregnant?", a: "Yes, our prenatal sessions are cleared for second and third trimesters, on a side-lying support system designed for it. Please mention your due date when booking." },
   { q: "How often should I come in?", a: "For chronic tension or recovery work, every two to four weeks builds real change. For maintenance and stress, monthly is the sweet spot. We'll talk through what makes sense for your goals." },
-  { q: "Should I tip?", a: "Tipping is welcome but never expected. Members and package holders often skip the tip and the therapists are paid the same either way." }];
+  { q: "Should I tip?", a: "Tipping is welcome but never expected." }];
 
   return (
     <section className={`deepen ${mobile ? "deepen--mobile" : ""}`}>
