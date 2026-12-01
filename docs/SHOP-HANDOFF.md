@@ -1,5 +1,11 @@
 # Retail shop setup and daily checks
 
+## Latest review status
+
+The approved catalogue and menu are saved in [draft review #57](https://github.com/squid-baby/Arete-website/pull/57). The [hosted shop preview](https://deploy-preview-57--arete-float-wellness.netlify.app/retail.html#shop) shows 72 listings, 85 options, and 93 photos. All referenced product photos are available online. The Shop menu and its three links have been checked on desktop and at a 400-pixel phone width. Mole Hollow remains excluded. All 214 website checks pass, and the website builds successfully. The live website is unchanged.
+
+Detailed setup notes for continuing this work are saved on this computer in `docs/SHOP-LOCAL-STATUS.md`, which is excluded from uploads.
+
 ## What Jen approved
 
 - Start with the originally approved six-order import, then include the approved expanded Faire range up to **but not including Mole Hollow**. Exclude Rogue Jerky, Champion Greens Forest farm, and Mureti Jewelry. See the expanded catalogue section for the exact cutoff.
@@ -18,7 +24,7 @@ The desktop and mobile menus now read **Services, Memberships, Packages, About, 
 
 The existing Cart still opens Boulevard's booking cart. The retail shop has its separate Bag. Jen was told about this distinction and has not asked to replace the existing Cart behavior.
 
-## Current state
+## Earlier setup record
 
 The current local draft contains 72 product listings, 85 catalogue options (including the non-purchasable ornament gallery), and 93 supplier photos. The expanded import adds 52 listings from 11 included orders after the original six-order range. It has 49 additional options priced from Boulevard, with 10 additional options using approved Faire draft prices. Fresh Catch remains $10 from Boulevard. Existing IDs and prices were preserved. Faire purchased quantities are never treated as available stock. The matching Fresh Catch Boulevard record was negative, and most new items were absent from the reports, so every real online quantity starts at zero. Only the isolated test store has invented sample counts: five each for Après Ski and Merry & Bright eye patches, leaving four each after the one-item buffer before checkout tests. These are not Boulevard counts. One rejected early test attempt has a reserved record without a Session ID (38e1356b-28f1-4cc7-966f-49801b0fc1bf); Stripe logs showed validation/idempotency errors and no Session was created for that attempt. Keep it identified as disposable test data, never copy test records into production. The successful test attempt is d28d46a7-8e5c-4e97-99b1-52ffe18d63e4. After its paid settlement, two units of each sample remain available because the earlier failed attempt still holds one each.
 
