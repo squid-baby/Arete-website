@@ -1,3 +1,4 @@
+import { orderTools } from "./shop-orders.mjs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { ShopError, ONLINE_STOCK_BUFFER, variantIndex, quoteCart, shippingCharge, normalizeAddress, signQuote, readQuote, cartHash, equalSecret, emptyStock, inventoryDeductions, reviewInventory, reserveStock, attachSession, settleSession, updateInventory } from "./shop-core.mjs";
@@ -30,6 +31,7 @@ function requireSameOrigin(request, origin) {
 }
 
 export function createShopService({ catalog, store, stripe, env = {}, shippingConfig = {}, fetchImpl = fetch, now = Date.now, preview = false }) {
+  const orders = orderTools({store, stripe, env, fetchImpl});
   const variants = variantIndex(catalog);
   const origin = env.SHOP_ORIGIN || "https://floatarete.com";
   const mode = env.SHOP_MODE === "live" ? "live" : env.SHOP_MODE === "test" ? "test" : "preview";
@@ -180,6 +182,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   async function handle(request, { allowCheckout = false } = {}) {
     try {
       const action = new URL(request.url).searchParams.get("action") || "catalog";
+      if (action === "orders") return await orders.handle(request);
       if (request.method === "GET" && action === "catalog") return await catalogResponse();
       if (action === "inventory") {
         if (!env.SHOP_ADMIN_KEY || env.SHOP_ADMIN_KEY.length < 32 || !equalSecret(request.headers.get("authorization"), `Bearer ${env.SHOP_ADMIN_KEY}`)) throw new ShopError("Please sign in to manage stock.", 401);
@@ -248,6 +251,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
       await verifyAccount();
       const session = await stripe.checkout.sessions.retrieve(event.data.object.id);
       await settleSession(store, catalog, session, now());
+      await orders.paid(session);
       return json({ received: true });
     } catch { return json({ error: "Please retry delivery" }, 500); }
   }
