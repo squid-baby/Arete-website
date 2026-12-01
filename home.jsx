@@ -96,7 +96,7 @@ const SERVICES = [
   bookHref: bookingLink("/cart/menu/Massage"),
   name: "Massage",
   desc: "Therapeutic bodywork tailored to you. Curated rest and recovery designed around your unique needs.",
-  price: "From $110 · 60, 75, or 90 min",
+  price: "From $125 · 60, 75, or 90 min",
   glow: "glow-purple",
   Icon: IconMassage
 },

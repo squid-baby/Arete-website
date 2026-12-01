@@ -25,7 +25,7 @@ const HOURS = [
 // Lowest price on each service page (the "from" price), as shown to visitors.
 const FROM_PRICES = {
   "Float Therapy": "65", "Infrared Sauna": "25", "Contrast Therapy": "50",
-  "Massage": "110", "Red Light Therapy": "20", "Halotherapy": "10",
+  "Massage": "125", "Red Light Therapy": "20", "Halotherapy": "10",
 };
 
 for (const page of htmlPages) {
@@ -67,7 +67,7 @@ test("llms.txt prices match the service pages", () => {
   const llms = read("llms.txt");
   // The price a service page shows on the pricing card whose name starts with `card`.
   const cardPrice = (file, card) => {
-    const m = read(file).match(new RegExp(`name: "${card}[^"]*", price: "(\\d+)"`));
+    const m = read(file).match(new RegExp(`name: "${card}[^"]*", price: "\\$?(\\d+)"`));
     assert.ok(m, `${file}: no pricing card named "${card}"`);
     return m[1];
   };

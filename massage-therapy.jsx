@@ -184,7 +184,7 @@ function Hero({ mobile, copy }) {
       <div className="hero__text">
         <div className="hero__eyebrow">
           <span className="hero__eyebrow-line" />
-          <span>Massage Therapy · 60 or 90 min</span>
+          <span>Massage Therapy · 60, 75, or 90 min</span>
         </div>
         <h1 className="hero__title">
           {copy.heroTitle.split("\n").map((line, i) =>
@@ -468,17 +468,18 @@ function Deepen({ mobile }) {
 // ---------- Pricing ----------
 function Pricing({ mobile }) {
   const plans = [
-  { name: "60 Min\n\n", price: "110", note: "Targeted reset · Most asked-for", highlight: true, link: BOOK.massage60 },
-  { name: "75 Min\n\n", price: "135", note: "More time to unwind", link: BOOK.massage75 },
-  { name: "90 Min\n\n", price: "160", note: "Full body, unhurried", link: BOOK.massage90 },
+  { name: "60 Min\n\n", price: "$125", note: "Targeted reset · Most asked-for", highlight: true, link: BOOK.massage60 },
+  { name: "75 Min\n\n", price: "$150", note: "More time to unwind", link: BOOK.massage75 },
+  { name: "90 Min\n\n", price: "$180", note: "Full body, unhurried", link: BOOK.massage90 },
   { name: "Couples\n", price: ",", note: "Two tables, two therapists, one room", link: BOOK.general },
   { name: "Packages\n", price: "\n", note: "\n\n\n\n\nMonthly memberships & multi-session packs", link: BOOK.general }];
 
   return (
-    <section className={`pricing ${mobile ? "pricing--mobile" : ""}`}>
+    <section id="massage-pricing" className={`pricing ${mobile ? "pricing--mobile" : ""}`}>
       <div className="pricing__head">
         <span className="pricing__kicker">Simple, unhurried</span>
         <h2>Choose your entry</h2>
+        <p className="massage-rate-date">Massage rates effective December 1, 2026.</p>
       </div>
       <div className="pricing__grid">
         {plans.map((p, i) =>
@@ -526,7 +527,7 @@ function StickyBar() {
     <div className="stickybar">
       <div>
         <span className="stickybar__from">from</span>
-        <span className="stickybar__price">$110</span>
+        <span className="stickybar__price">$125</span>
       </div>
       <a href={BOOK.massage60} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--sm">
         Reserve <IconArrow size={12} />
@@ -571,7 +572,7 @@ const MASSAGE_TONES = {
     { t: "Come home to yourself", d: "Whole-body restoration that lingers for days." }]
   },
   practical: {
-    heroTitle: "60 or 90.\nTailored to you.",
+    heroTitle: "60, 75, or 90.\nTailored to you.",
     heroLede: "Licensed therapists, 40+ years combined experience. Pressure, modality, and focus calibrated to what your body actually needs that day.",
     benefits: [
     { t: "Reduce chronic pain", d: "Manual therapy measurably lowers pain markers and improves range of motion." },
