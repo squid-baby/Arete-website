@@ -125,3 +125,19 @@ In a new native Chrome tab, prepared a restricted live Stripe key named FloatAre
 CUA helper setLiveSetting(setting,value) saves only Live context, supports both Live app and Value for the live app labels, and scopes the Edit action to the selected Netlify popup (nonsecret popups also have Copy value). Secrets never printed. Current helper state persists if CUA is not reset. Local checker session60299 remains running on8879; private code handoff remains tab7 with masked fields; no live payment was created.
 
 Owner explicitly instructed that packing is her responsibility and must not remain an extra launch gate. The approved flat-rate fulfillment policy is therefore marked reviewed in the private shipping configuration. This does not claim that physical packing tests were performed. shipping.enabled and source checkoutEnabled remain false; no live activation occurred.
+
+## Live connections completed — December 1, 2026
+
+This section supersedes pending setup statements above. Owner approved Stripe Tax Basic's 0.5% usage fee. Existing North Carolina registration was added for immediate collection in the approved live account; registration `taxreg_1Ui1nrJtELSmNZj3dOXAK17c`. No automatic filing or new government registration service was selected. SHOP_TAX_READY is now 1 in Live only.
+
+Created webhook `FloatArete retail live orders`, ID `we_1Ui1q3JtELSmNZj3vvICXdIC`, for https://floatarete.com/.netlify/functions/stripe-webhook with checkout.session.completed, checkout.session.async_payment_succeeded, and checkout.session.expired (2025-11-17.clover). It is explicitly Disabled until approved launch. Its signing secret is saved privately in Netlify Live only. Existing Decor webhook was preserved.
+
+The first unused restricted payment key's one-time value was unavailable. Automatic review required explicit replacement permission; owner approved replacement and expiry of the unused original. Replacement `FloatArete retail website live connection` has the same seven restricted permissions documented above, is saved as Secret/Functions STRIPE_SECRET_KEY in Netlify Live only, and passed the local read-only account and coupon check. The original `FloatArete retail website live` ending Lo21 was expired and disappeared from the active list. No payment or customer record was created during live verification.
+
+Created live coupon `pQDvgc6p`, Areté retail member 10%, 10% off one invoice only, no public promotion code. Saved SHOP_MEMBER_COUPON_ID and SHOP_MEMBER_CODE=ARETEMEMBER10 in Live; read-only checker confirmed the approved account and valid 10%-once discount.
+
+Resend live sending key, live Orders/stock codes, sender, owner inbox, reply address, payment key, and webhook signing secret are saved privately in Netlify Live. Test/Versions values remain intact. The prelaunch email `01a23367-c781-734d-b5b1-a2fc9bddd540` shows Delivered; both tax-test orders' owner and receipt messages also show Delivered. Owner/reply address remains theteam@floatarete.com.
+
+SHOP_CHECKOUT_ENABLED, SHOP_EMAIL_ENABLED, and SHOP_ORDERS_ENABLED remain 0 in Live. Source checkout and shipping remain disabled. PR57 was checked OPEN, draft, unmerged; public webhook still returns 404. No publication or real charge occurred. Owner stock count and explicit final launch approval remain outstanding.
+
+Private live access codes are handed off in masked fields in the local private-access browser page, never source/logs/chat. The temporary connection checker was stopped and its tab closed; captured payment/email/webhook credential variables were cleared. Final hosted shop and private Orders previews remain available. Existing 245 passing tests and successful build cover unchanged application code; this completion changes documentation only.
