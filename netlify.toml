@@ -9,6 +9,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["retail.html", "shop-shipping.json", "shop-tax.json"]
+
 # ---- Security & SEO headers -----------------------------------------------
 # Address gaps flagged in the floatarete.com SEO audit
 # (Wix-controlled previously; we own them now.)

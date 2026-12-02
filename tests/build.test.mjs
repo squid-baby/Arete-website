@@ -89,7 +89,7 @@ test("FAQ page has FAQPage schema in the HTML, one entry per question", () => {
 
 test("project files are not published", () => {
   const published = readdirSync(dist);
-  for (const f of ["node_modules", "scripts", "tests", "docs", "package.json", "AGENTS.md", "README.md"]) {
+  for (const f of ["node_modules", "scripts", "tests", "docs", "package.json", "AGENTS.md", "README.md", "netlify", "shop-shipping.json", "shop-tax.json"]) {
     assert.ok(!published.includes(f), `${f} should not be in dist/`);
   }
   for (const f of ["_redirects", "robots.txt", "sitemap.xml", "llms.txt"]) {

@@ -1,0 +1,80 @@
+{
+  "source": "https://docs.stripe.com/tax/tax-codes",
+  "products": {
+    "00b730d45945": {
+      "code": "txcd_40040000",
+      "verified": true,
+      "product": "Original Chili Crunch",
+      "source": "https://shop.momofuku.com/products/home-cooking-essentials"
+    },
+    "58209094dbe8": {
+      "code": "txcd_40040000",
+      "verified": true,
+      "product": "Mild Garlic Chili Crunch",
+      "source": "https://shop.momofuku.com/products/home-cooking-essentials"
+    },
+    "0aded425aa3c": {
+      "code": "txcd_40010001",
+      "verified": true,
+      "product": "Soy & Scallion Noodles · 4 Packs",
+      "source": "https://shop.momofuku.com/products/balanced-pack"
+    },
+    "b553be376b46": {
+      "code": "txcd_40040000",
+      "verified": true,
+      "product": "Chili Crunch Sauce",
+      "source": "https://shop.momofuku.com/products/chili-crunch-sauce"
+    },
+    "0ec92b8d1df9": {
+      "code": "txcd_40040000",
+      "verified": true,
+      "product": "Miso Ginger Sauce",
+      "source": "https://shop.momofuku.com/products/miso-ginger-sauce"
+    },
+    "6c1000ae4719": {
+      "code": "txcd_41054001",
+      "verified": true,
+      "product": "Creamy Hot Chocolate"
+    },
+    "9e0821419f9e": {
+      "code": "txcd_41054001",
+      "verified": true,
+      "product": "Holiday Creamy Hot Chocolate"
+    },
+    "7057337fb116": {
+      "code": "txcd_41054001",
+      "verified": true,
+      "product": "Holiday White Hot Chocolate – Winter Village"
+    },
+    "1331647c569b": {
+      "code": "txcd_41054001",
+      "verified": true,
+      "product": "Classic White Hot Chocolate"
+    },
+    "9f152a28fa3b": {
+      "code": "txcd_40100001",
+      "verified": true,
+      "product": "Fall Classic Pumpkin Spice Caramels"
+    },
+    "c38167570fa2": {
+      "code": "txcd_41054001",
+      "verified": true,
+      "product": "Holiday Mint Hot Chocolate - Winter Village"
+    },
+    "5e0e7c2ce3f5": {
+      "code": "txcd_40100001",
+      "verified": true,
+      "product": "Holiday Vanilla Sea Salt Caramels – White Box"
+    },
+    "4e08d05b9f18": {
+      "code": "txcd_40100001",
+      "verified": true,
+      "product": "Holiday Handcrafted Caramels with Sea Salt – Green Box"
+    },
+    "c0609a818681": {
+      "code": "txcd_40100001",
+      "verified": true,
+      "product": "Holiday Butter Caramels - Red Box"
+    }
+  }
+}

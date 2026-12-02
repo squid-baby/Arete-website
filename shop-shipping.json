@@ -1,0 +1,696 @@
+{
+  "enabled": true,
+  "fulfillmentReviewed": true,
+  "carrier": "USPS",
+  "serviceSelection": "cheapest_suitable_usps_at_fulfillment",
+  "origin": {
+    "name": "Areté Float + Wellness",
+    "street1": "213 E. Braxton Foushee St",
+    "city": "Carrboro",
+    "state": "NC",
+    "zip": "27510",
+    "country": "US"
+  },
+  "weightsOz": {
+    "e6f156c896ecae": {
+      "value": 32.0,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": "2.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": null,
+      "reviewReason": "The 8-pack is listed at 2 lb while another 8-pack is 2 oz. Confirm the retail-unit weight on the scale before quoting postage."
+    },
+    "6010d73402e122": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "742f20519808c0": {
+      "value": 5.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "5.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "71bc8cfbce10c7": {
+      "value": 1.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "a469a73bad4851": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": null,
+      "basis": "supplier item weight; packing added separately",
+      "reviewReason": "No weight in the Faire order export. Weigh one complete retail unit before quoting postage."
+    },
+    "1303eac3ea1d3e": {
+      "value": 6.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "6.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "29893012d0cb15": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": null,
+      "basis": "supplier item weight; packing added separately",
+      "reviewReason": "No weight in the Faire order export. Weigh one complete retail unit before quoting postage."
+    },
+    "63f4c7fe99c3d3": {
+      "value": 12.1,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "12.1 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "538ea415721baf": {
+      "value": 12.8,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "12.8 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "2bd943ca929b70": {
+      "value": 0.36,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "10.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "3fdf0293840930": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "14 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.01 kg field."
+    },
+    "85e7fe4ae42f10": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "14 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.01 kg field."
+    },
+    "60edf54a8829ea": {
+      "value": 0.89,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "25.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "3d85f1315934bd": {
+      "value": 0.89,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "25.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "80f0bc7079f607": {
+      "value": 0.75,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "11-21 g",
+      "note": "Uses the upper end of the supplier range; the export rounds to 0.01 kg."
+    },
+    "c76960e7beadcf": {
+      "value": 0.75,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.01 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "11-21 g",
+      "note": "Uses the upper end of the supplier range; the export rounds to 0.01 kg."
+    },
+    "6bfa713d709126": {
+      "value": 1.77,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "50.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "4b3ef2e73854bc": {
+      "value": 0.82,
+      "verified": true,
+      "source": "faire_description",
+      "listedWeight": "0.02 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "descriptionWeight": "23 g",
+      "note": "Uses the more precise supplier description instead of the rounded 0.02 kg field."
+    },
+    "108a6e1bde4076": {
+      "value": 0.92,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "26.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "18d309b5962eca": {
+      "value": 0.92,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "26.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "f73dbcb4e23b94": {
+      "value": 3.06,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "86.6 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "be21507f4ba38b": {
+      "value": 3.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "88.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "2e67dde83b5da1": {
+      "value": 3.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "88.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "aba7e9b6d98c20": {
+      "value": 32.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6ddf988a0e4373": {
+      "value": 48.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "f3838556039a95": {
+      "value": 2.25,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.14 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "ccd48b0e26c8a5": {
+      "value": 2.4,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.15 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "b5c01922f8ca8d": {
+      "value": 4.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.25 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "0d687ed54604fd": {
+      "value": 16.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "5ff3392721a59f": {
+      "value": 16.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "8851a83eea1527": {
+      "value": 16.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "38e9ac44e46ad4": {
+      "value": 16.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6825acfae5bf19": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": "15.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "reviewReason": "Supplier weight describes the wholesale assortment, not one retail matchbook. Pickup only; no shipping weight is used."
+    },
+    "f10af9a25eabce": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "listedWeight": "4.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing",
+      "reviewReason": "Supplier weight describes the wholesale assortment, not one retail matchbook. Pickup only; no shipping weight is used."
+    },
+    "16ac337a899c6d": {
+      "value": 3.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "7992ed843b9783": {
+      "value": 3.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "0c645cd2b21617": {
+      "value": 3.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "a3a1e70b2602c9": {
+      "value": 3.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "78a8305f35055e": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "618fe9265fa0ab": {
+      "value": 3.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "bb6cb29aff10b9": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "1ed60fd180ce5e": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "08020a959f011c": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "53479c7bf3d26e": {
+      "value": 88.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "5.5 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "806f0ec4131d74": {
+      "value": 96.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "6.0 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "9a8d517f30816a": {
+      "value": 9.53,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "270.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6bd9173a9f4e1d": {
+      "value": 14.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "400.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "182ad8e22c44b0": {
+      "value": 14.11,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "400.0 g",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "99bc582a7cf3be": {
+      "value": 9.6,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.6 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6e32d73d05bf5b": {
+      "value": 4.96,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.31 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "587f350b7317c3": {
+      "value": 2.8,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.8 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "ce6756dfc9bec8": {
+      "value": 3.04,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.19 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "ed16d6b9d43d43": {
+      "value": 0.16,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.01 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "0da644007097d6": {
+      "value": 0.16,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.01 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "93803daba67edf": {
+      "value": 1.6,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.1 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "69e4d1a749251c": {
+      "value": 0.16,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.01 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "44aacb838ddf20": {
+      "value": 0.32,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.02 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "38a4bd2d31c40b": {
+      "value": 7.06,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.2 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "6d06b8ed7c773d": {
+      "value": 7.06,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.2 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "f5af93710e4240": {
+      "value": 10.59,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "af1b99098ca06e": {
+      "value": 10.59,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "7d8c5a53ccb327": {
+      "value": 10.59,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "c58d01ad5c8330": {
+      "value": 10.59,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "b8c54e6de09e7b": {
+      "value": 8.82,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.25 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "e4313a626c59cb": {
+      "value": 10.59,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 kg",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "bf279ea9a625c9": {
+      "value": 4.8,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.3 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "a625d8bbb897dd": {
+      "value": 3.6,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "3.6 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "e9c9222dda3798": {
+      "value": 2.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "2.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "37e9e08ff06b97": {
+      "value": 4.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.25 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "258704bfcfb117": {
+      "value": 1.0,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "1.0 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "7eac2de2f25d66": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "bf8db7e4395ecb": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "3af89c2c0eeae5": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "675d4696d0784c": {
+      "value": 0.32,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.02 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "5923658eab4a8e": {
+      "value": 0.2,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.2 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "f872e363537651": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.5 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "631eab7a9a8109": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.5 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "24e8f2a0b2ab50": {
+      "value": 3.2,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.2 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "4f3def98f2b173": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "166079ea9d60e9": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "454d48fce9b5ed": {
+      "value": 0.5,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.5 oz",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    },
+    "7ea11a70dfe7c9": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "9b3cd8842da37c": {
+      "value": null,
+      "verified": false,
+      "source": "faire",
+      "reviewReason": "No supplier weight listed. Complete retail-unit weight needed before shipping."
+    },
+    "3b2f5052721ad3": {
+      "value": 0.32,
+      "verified": true,
+      "source": "faire",
+      "listedWeight": "0.02 lb",
+      "basis": "supplier item weight; packing added separately",
+      "verificationMethod": "owner approved supplier listing"
+    }
+  },
+  "rules": [],
+  "allowedServices": [],
+  "weightPolicy": {
+    "source": "Faire supplier weights approved by Jen",
+    "acceptedOn": "2026-12-01",
+    "scaleAvailable": true,
+    "packingAddedSeparately": true,
+    "measurementGuidance": "https://www.faire.com/support/articles/360006829831?section=9"
+  }
+}

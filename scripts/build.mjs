@@ -29,7 +29,7 @@ const dist = join(root, "dist");
 // Files and folders that are for the project, not for site visitors.
 const NOT_PUBLISHED = new Set([
   ".git", ".gitignore", ".claude", ".netlify", "node_modules", "dist", "scripts", "tests", "docs",
-  "package.json", "package-lock.json", "netlify.toml", "README.md", "AGENTS.md",
+  "package.json", "package-lock.json", "netlify.toml", "README.md", "AGENTS.md", "netlify", "shop-shipping.json", "shop-tax.json",
 ]);
 
 const BABEL_TAG = /\s*<script[^>]*@babel\/standalone[^>]*><\/script>/;
@@ -138,7 +138,7 @@ export function build() {
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist);
   for (const name of readdirSync(root)) {
-    if (NOT_PUBLISHED.has(name) || name.endsWith(".md")) continue;
+    if (NOT_PUBLISHED.has(name) || name.endsWith(".md") || name === ".env" || name.startsWith(".env.")) continue;
     cpSync(join(root, name), join(dist, name), { recursive: true });
   }
 

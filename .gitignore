@@ -27,3 +27,6 @@ node_modules/
 
 # Build output (made by npm run build, Netlify publishes it)
 dist/
+
+# Local shop setup notes, never uploaded
+/docs/SHOP-LOCAL-STATUS.md

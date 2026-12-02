@@ -47,15 +47,22 @@ function TopNav() {
               <a href="halotherapy.html" role="menuitem">Halotherapy</a>
               <a href="/contrast-therapy" role="menuitem">Contrast Therapy</a>
               <a href="/massage" role="menuitem">Massage</a>
-              <a href="retail.html" role="menuitem">Retail</a>
+
             </div>
           </div>
           <a href="memberships.html">Memberships</a>
           <a href="blog.html" aria-current="page" style={{ color: "var(--ink)", fontWeight: 500 }}>Blog</a>
-          <a href="faq.html">FAQ</a>
-          <a href="/gift-cards.html">Gift Cards</a>
           <a href="#">About</a>
-          <a href="/thorne-supplements.html">Thorne Supplements</a>
+          <a href="faq.html">FAQ</a>
+          <details className="nav__dropdown nav__retail">
+            <summary className="nav__dropdown-trigger">Shop</summary>
+            <div className="nav__dropdown-menu">
+              <a href="/retail.html">Shop Areté Retail</a>
+              <a href="/gift-cards.html">Gift Cards</a>
+              <a href="/thorne-supplements.html">Thorne Supplements</a>
+            </div>
+          </details>
+
           <a href="https://decorbyarete.com" target="_blank" rel="noopener noreferrer">Decor</a>
           <a href="https://aretefloattank.floathelm.com/booking" target="_blank" rel="noopener noreferrer" className="nav__cta" style={{ backgroundColor: "rgb(13, 27, 62)" }}>Book Now</a>
         </nav>
