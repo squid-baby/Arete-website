@@ -488,12 +488,12 @@ test("shipping quotes require accepted item weights and use only carrier rate re
   assert.equal(requests.length, 1);
 });
 
-test("Faire weight inputs retain sources, cover every option, and keep incomplete shipping closed", async () => {
+test("Faire weight inputs retain sources and cover every option at flat-rate launch", async () => {
   const config = JSON.parse(await readFile(new URL('../shop-shipping.json', import.meta.url), 'utf8'));
   const data = await loadCatalog();
   const ids = data.products.filter((product) => product.purchaseMode !== "studio_only").flatMap((product) => product.variants.map((variant) => variant.id));
   assert.deepEqual(Object.keys(config.weightsOz).sort(), ids.sort());
-  assert.equal(config.enabled, false); assert.equal(config.weightPolicy.scaleAvailable, true);
+  assert.equal(config.enabled, true); assert.equal(config.fulfillmentReviewed, true); assert.equal(config.weightPolicy.scaleAvailable, true);
   assert.ok(Object.values(config.weightsOz).filter((entry) => entry.verified).length >= 22);
   assert.equal(config.weightsOz['e6f156c896ecae'].value, 32);
   assert.equal(config.weightsOz['e6f156c896ecae'].verified, false);
@@ -529,10 +529,10 @@ test("public catalogue contains no member code, stock key, or customer records",
   assert.equal(text.includes(memberCode), false); assert.equal(text.includes(env.SHOP_ADMIN_KEY), false); assert.equal(text.includes("reservations"), false);
 });
 
-test("the imported Faire catalogue has real images and leaves checkout closed", async () => {
+test("the approved launch catalogue has real images and enables stock-controlled checkout", async () => {
   const data = await loadCatalog();
   assert.deepEqual(data.shippingPolicy, { type: "flat_rate", carrier: "USPS", flatRateCents: 1000, freeShippingMinimumCents: 10000, thresholdBasis: "after_discounts_before_tax" });
-  assert.equal(data.checkoutEnabled, false); assert.equal(data.products.length, 72);
+  assert.equal(data.checkoutEnabled, true); assert.equal(data.products.length, 72);
   const variants = data.products.flatMap((product) => product.variants);
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);
   assert.equal(data.products.some((product) => /rogue|mureti|champion green|mole hollow/i.test(product.brand)), false);

@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "fulfillmentReviewed": true,
   "carrier": "USPS",
   "serviceSelection": "cheapest_suitable_usps_at_fulfillment",
