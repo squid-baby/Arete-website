@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { readFile } from "node:fs/promises";
-import { catalogForContext, shopEnvironment } from "../netlify/lib/shop-core.mjs";
+import { catalogForContext, shopEnvironment, initializeOpeningStock } from "../netlify/lib/shop-core.mjs";
 
 test("sandbox checkout can open in an approved preview without opening production", () => {
   const source = { checkoutEnabled: false, products: [] };
@@ -50,6 +50,19 @@ function memoryStore(initial) {
   };
 }
 function stocked(amount = 6) { const data = emptyStock(catalog); for (const id of Object.keys(data.available)) { data.available[id] = amount; data.boulevardOnHand[id] = amount + 1; } return data; }
+test("opening allocation initializes only new items and never restocks reviewed or sold items", async () => {
+  const data = stocked();
+  delete data.boulevardOnHand["patch-blue"];
+  data.available["patch-blue"] = 0;
+  const store = memoryStore(data);
+  await initializeOpeningStock(store, catalog, ["patch-blue", "sauce-mild", "unknown"]);
+  assert.equal(store.read().available["patch-blue"], 1);
+  assert.equal(store.read().available["sauce-mild"], 6);
+  const current = await store.getWithMetadata();
+  await updateInventory(store, catalog, {etag:current.etag,boulevardOnHand:{"patch-blue":0}});
+  await initializeOpeningStock(store, catalog, ["patch-blue"]);
+  assert.equal(store.read().available["patch-blue"], 0);
+});
 function sessionFor(reservation, extra = {}) {
   return { id: "cs_test_order1", metadata: { shop: "arete-retail", attemptId: attempt, fulfillment: reservation.fulfillment }, currency: "usd", amount_subtotal: reservation.subtotalCents, amount_total: reservation.subtotalCents - reservation.discountCents + reservation.shippingCents, total_details: { amount_shipping: reservation.shippingCents }, status: "open", payment_status: "unpaid", ...extra };
 }

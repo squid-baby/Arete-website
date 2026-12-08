@@ -235,3 +235,27 @@ export async function updateInventory(store, catalog, body, now = Date.now()) {
     return rows;
   }, body.etag);
 }
+
+// Owner-approved opening allocation for explicitly listed new variants only.
+// This is deployment configuration, not a public request parameter. Existing
+// reviewed counts (including zero/null), stock and order history take precedence.
+export async function initializeOpeningStock(store, catalog, ids) {
+  const known = variantIndex(catalog);
+  const eligible = (stock, id) => known.has(id) &&
+    known.get(id).product.purchaseMode !== "studio_only" &&
+    !Object.hasOwn(stock.boulevardOnHand || {}, id) &&
+    !(stock.available[id] > 0) &&
+    !Object.values(stock.reservations).some(order => order.lines.some(line => line.variantId === id));
+  const entry = await store.getWithMetadata("inventory", { type: "json", consistency: "strong" });
+  if (!entry?.data || !ids.some(id => eligible(entry.data, id))) return;
+  return changeStock(store, catalog, stock => {
+    stock.boulevardOnHand ||= {};
+    for (const id of ids) {
+      if (!eligible(stock, id)) continue;
+      // Jen approved one sellable unit; retain the normal one-unit buffer.
+      const openingCount = ONLINE_STOCK_BUFFER + 1;
+      stock.boulevardOnHand[id] = openingCount;
+      stock.available[id] = availableFromCount(openingCount);
+    }
+  });
+}
