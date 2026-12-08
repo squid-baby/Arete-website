@@ -12,6 +12,11 @@
     "country": "US"
   },
   "weightsOz": {
+    "birdie-30-asst-colors-variant": {"value":null,"verified":false,"source":"faire","verificationMethod":null,"reviewReason":"Confirm retail-unit weight at fulfillment."},
+    "birdie-box-asst-colors-variant": {"value":null,"verified":false,"source":"faire","verificationMethod":null,"reviewReason":"Confirm retail-unit weight at fulfillment."},
+    "birdie-disc-asst-colors-variant": {"value":null,"verified":false,"source":"faire","verificationMethod":null,"reviewReason":"Confirm retail-unit weight at fulfillment."},
+    "sweet-water-decor-fraser-fir-12oz-variant": {"value":null,"verified":false,"source":"faire","verificationMethod":null,"reviewReason":"Confirm boxed candle weight at fulfillment."},
+    "sweet-water-decor-santas-workshop-15oz-variant": {"value":null,"verified":false,"source":"faire","verificationMethod":null,"reviewReason":"Confirm boxed candle weight at fulfillment."},
     "e6f156c896ecae": {
       "value": 32.0,
       "verified": false,
