@@ -532,7 +532,7 @@ test("public catalogue contains no member code, stock key, or customer records",
 test("the approved launch catalogue has real images and enables stock-controlled checkout", async () => {
   const data = await loadCatalog();
   assert.deepEqual(data.shippingPolicy, { type: "flat_rate", carrier: "USPS", flatRateCents: 1000, freeShippingMinimumCents: 10000, thresholdBasis: "after_discounts_before_tax" });
-  assert.equal(data.checkoutEnabled, true); assert.equal(data.products.length, 72);
+  assert.equal(data.checkoutEnabled, true); assert.equal(data.products.length, 77);
   const variants = data.products.flatMap((product) => product.variants);
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);
   assert.equal(data.products.some((product) => /rogue|mureti|champion green|mole hollow/i.test(product.brand)), false);
