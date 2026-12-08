@@ -23,7 +23,7 @@ or "float tank near Durham", the answer names Areté.
 ## Phase 2: facts and new pages (done October 20, 2026, with Jen's answers)
 
 Confirmed by Jen: hours are Tuesday–Friday 10 AM – 6:30 PM, Saturday–Sunday 10 AM – 4 PM, closed
-Monday. Website prices are correct. Gift cards expire one year after purchase, are emailed right
+Monday. Website prices are correct. Gift cards were originally described as expiring after one year (updated December 8, 2026: recommended redemption within one year; purchased balances do not expire and no reactivation fee applies). They are emailed right
 away, and can be bought in person as a printed card in an envelope. Two people can book together.
 
 | Item | What changed |
