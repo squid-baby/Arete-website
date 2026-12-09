@@ -24,6 +24,12 @@ If Jen explicitly says she does not need a preview and asks to remove products, 
 6. For an authorized live update, handle publishing and live verification yourself. For a review-only change, tell her exactly what to do next:
    > "Your change is ready to review. Click the green **Merge pull request** button, then **Confirm merge**. The site will update in about 30 seconds."
 
+## Shop product pages
+Every product in the shop list (the catalogue block in `retail.html`) has its own page at `floatarete.com/shop/<slug>`. The build makes these pages by itself.
+- When you add a product, give it a `"slug"`: lowercase words joined by dashes, for example `"fresh-catch-eye-patches"`. The build stops with a clear message if a slug is missing or used twice.
+- Never change a slug after the product is live. Links in Instagram posts and emails use it.
+- A product with several options (colors, sizes) is one product with several variants. Each option can be linked with `?option=<name>`, for example `/shop/nodpod-weighted-sleep-mask?option=elephant`.
+
 ## Things to avoid
 - Never change anything she didn't ask about.
 - Never leave a task half-done. If you can't complete it cleanly, explain why in simple terms.
