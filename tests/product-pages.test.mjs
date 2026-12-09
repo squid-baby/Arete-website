@@ -44,7 +44,7 @@ test("a product page has its own title, description, preview tags and schema", (
   assert.match(html, /<link rel="canonical" href="https:\/\/floatarete\.com\/shop\/fresh-catch-eye-patches" \/>/);
   assert.match(html, /<meta property="og:image" content="https:\/\/floatarete\.com\/assets\/shop\/1f9dc76699720d8e\.jpg" \/>/);
   assert.match(html, /<meta property="og:image:width" content="1000" \/>/);
-  assert.match(html, /<meta property="product:price:amount" content="10\.00" \/>/);
+  assert.match(html, /<meta property="product:price:amount" content="13\.99" \/>/);
   assert.doesNotMatch(html, /"@type": "Store"/, "the shop's Store schema is replaced");
   assert.equal((html.match(/<title>/g) || []).length, 1);
   assert.equal((html.match(/name="description"/g) || []).length, 1);
@@ -57,7 +57,7 @@ test("text with quotes and ampersands is escaped in the page head", () => {
 });
 
 test("product schema: one price is an Offer, a price range is an AggregateOffer", () => {
-  assert.equal(productSchema(bySlug("fresh-catch-eye-patches")).offers.price, "10.00");
+  assert.equal(productSchema(bySlug("fresh-catch-eye-patches")).offers.price, "13.99");
   const ornaments = productSchema(bySlug("dandarah-blown-glass-ornaments"));
   assert.equal(ornaments.offers["@type"], "AggregateOffer");
   assert.equal(ornaments.offers.lowPrice, "25.00");
