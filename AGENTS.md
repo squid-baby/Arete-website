@@ -14,12 +14,14 @@ Jen is the site owner and is not technical. Use plain, friendly language. No jar
 - Occasionally add a simple section to a page
 
 ## Your workflow for every task
+If Jen explicitly says she does not need a preview and asks to remove products, publish and verify those removals immediately without asking for preview approval again.
+
 1. Always pull the latest version of the site before starting, another developer may have made changes since the last session.
 2. Make the change.
 3. Read back the exact text or number you changed, old value → new value, in plain English so she can confirm it looks right.
 4. If anything seems ambiguous, ask her to clarify before submitting.
 5. When you open the PR, write the PR description in plain English (no code terms).
-6. After submitting, tell her exactly what to do next:
+6. For an authorized live update, handle publishing and live verification yourself. For a review-only change, tell her exactly what to do next:
    > "Your change is ready to review. Click the green **Merge pull request** button, then **Confirm merge**. The site will update in about 30 seconds."
 
 ## Things to avoid

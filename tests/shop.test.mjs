@@ -512,8 +512,6 @@ test("Faire weight inputs retain sources and cover every option at flat-rate lau
   assert.equal(config.weightsOz['e6f156c896ecae'].verified, false);
   assert.equal(config.weightsOz['a469a73bad4851'].value, null);
   assert.equal(config.weightsOz['29893012d0cb15'].value, null);
-  assert.equal(config.weightsOz['aba7e9b6d98c20'].value, 32);
-  assert.equal(config.weightsOz['6ddf988a0e4373'].value, 48);
   assert.equal(config.weightsOz['3fdf0293840930'].value, 0.5);
   for (const entry of Object.values(config.weightsOz)) if (entry.verified) { assert.ok(entry.value > 0); assert.match(entry.source, /^faire/); }
 });
@@ -545,7 +543,7 @@ test("public catalogue contains no member code, stock key, or customer records",
 test("the approved launch catalogue has real images and enables stock-controlled checkout", async () => {
   const data = await loadCatalog();
   assert.deepEqual(data.shippingPolicy, { type: "flat_rate", carrier: "USPS", flatRateCents: 1000, freeShippingMinimumCents: 10000, thresholdBasis: "after_discounts_before_tax" });
-  assert.equal(data.checkoutEnabled, true); assert.equal(data.products.length, 77);
+  assert.equal(data.checkoutEnabled, true); assert.equal(data.products.length, 75);
   const variants = data.products.flatMap((product) => product.variants);
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);
   assert.equal(data.products.some((product) => /rogue|mureti|champion green|mole hollow/i.test(product.brand)), false);

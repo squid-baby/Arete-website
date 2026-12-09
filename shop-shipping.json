@@ -212,22 +212,6 @@
       "basis": "supplier item weight; packing added separately",
       "verificationMethod": "owner approved supplier listing"
     },
-    "aba7e9b6d98c20": {
-      "value": 32.0,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "2.0 lb",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
-    "6ddf988a0e4373": {
-      "value": 48.0,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "3.0 lb",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
     "f3838556039a95": {
       "value": 2.25,
       "verified": true,
