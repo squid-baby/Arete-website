@@ -1,5 +1,7 @@
 # Retail shop setup and daily checks
 
+> **Read first.** This file is setup history from before the shop went live, and parts of it are out of date. For example, it says checkout is closed, but the shop is live. Check the code before you trust a statement here. For approvals, the rule in AGENTS.md ("Publish or wait") replaces the approval rules in this file. For how the shop fits together, see [SITE-GUIDE.md](SITE-GUIDE.md).
+
 ## Latest review status
 
 The approved catalogue and menu are saved in [draft review #57](https://github.com/squid-baby/Arete-website/pull/57). The [hosted shop preview](https://deploy-preview-57--arete-float-wellness.netlify.app/retail.html#shop) shows 72 listings, 85 options, and 93 photos. All referenced product photos are available online. The Shop menu and its three links have been checked on desktop and at a 400-pixel phone width. Mole Hollow remains excluded. All 214 website checks pass, and the website builds successfully. The live website is unchanged.

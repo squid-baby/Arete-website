@@ -1,0 +1,44 @@
+# How the site works, and known traps
+
+Read this before you change the shop, the build, `_redirects`, or how pages load. Keep it short and current: when something here stops being true, fix this file in the same change.
+
+## How pages are made
+- Each page is an `.html` file in the project root. Most load React from unpkg.com and draw the page with a matching `.jsx` file (for example `retail.html` + `retail.jsx`).
+- `npm run build` (`scripts/build.mjs`) copies the site into `dist/`, compiles the `.jsx` files, and writes each page's text into its HTML. Netlify publishes `dist/`.
+- `scripts/product-pages.mjs` makes one page per shop product: `dist/shop/<slug>.html`. A `200` rule in `_redirects` shows it at `/shop/<slug>`.
+
+## The shop
+- The product list is the JSON block `retail-catalog-data` inside `retail.html`. It is the only copy.
+- Several parts read it, each by a different key:
+
+| Reader | Key it uses |
+| --- | --- |
+| Product pages and links | product `slug` |
+| Server shop functions (`netlify/lib/`), which read `retail.html` at run time | option (variant) `id` |
+| Live stock record (Netlify Blobs) | option `id` |
+| Shipping weights, `shop-shipping.json` | option `id` |
+| Tax categories for food, `shop-tax.json` | product `id` |
+
+  So: never change an `id` or a `slug`. To combine products, keep every option `id`, and check `shop-tax.json` for the product IDs that you remove.
+- Live stock and prices come from the server function `/.netlify/functions/shop?action=catalog` after the page opens. The stock values saved in `retail.html` are `null`. Do not treat them as real stock.
+- Checkout settings are in Netlify's private settings, not in the code. `docs/SHOP-HANDOFF.md` holds setup history. Parts of it are out of date: check the code before you trust it.
+
+## Known traps
+- **`_redirects` order and old rules.** `/shop` sends visitors to `/retail.html`. Old Wix links (`/product-page/*`) also go to the shop. Read the whole file before you add an address. Netlify uses the first rule that matches, and a real file wins over a `200` rule.
+- **Pages below the top folder.** Pages use short file addresses (`assets/...`, `styles.css`). A page under `/shop/` needs `<base href="/">`, so a link that starts with `#` goes to the home page. On such pages, do not use `#` links. Use a button, or a full path such as `/retail.html#shop`.
+- **booking-notice.js** changes booking links after the page loads. It runs on every page, so test a booking button on any new kind of page.
+- **React comes from unpkg.com.** If that site is blocked, pages stay blank. The local preview serves React from `node_modules` for this reason.
+- **Other agents publish too.** The product list changes often, so pull just before you publish. In a merge conflict in the product list, keep both sides' lines when they change different fields.
+- **Tests share `dist/`.** Only `tests/build.test.mjs` runs the build. Other tests must not build or delete `dist/`, because test files run at the same time.
+
+## Local preview
+```sh
+npm install                   # once: installs the tools the build and tests need
+npm run build                 # makes dist/
+node scripts/preview-shop.mjs # starts the preview
+```
+Open `http://127.0.0.1:8765/retail.html#shop`, or a product page such as `http://127.0.0.1:8765/shop/fresh-catch-eye-patches`. The preview follows the `200` rules in `_redirects`, serves React from `node_modules`, and never takes payments. Stock shows as "Stock being checked", because the preview has no stock record. To stop the preview, press Ctrl+C.
+
+## Checks
+- `node --test` runs every check. It must pass before you publish.
+- New features need new tests. Put build output checks in `tests/build.test.mjs` and other checks in their own test file.

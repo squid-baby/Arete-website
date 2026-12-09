@@ -5,34 +5,59 @@ The live site is **https://floatarete.com** (also at https://arete-float-wellnes
 
 Netlify runs `npm run build` on every update. It copies the site into `dist/` and writes each page's text into the HTML, so AI assistants can read it. Edit the source files in the project root, never `dist/`. Run `npm install` once, then `node --test` before you submit.
 
+Before you change the shop, the build, `_redirects` or how pages load, read **[docs/SITE-GUIDE.md](docs/SITE-GUIDE.md)**. It explains how the site fits together and lists the traps that broke earlier work.
+
 ## Who you're working with
 Jen is the site owner and is not technical. Use plain, friendly language. No jargon.
 
-## What she'll typically ask you to do
-- Update pricing numbers in memberships.jsx or packages.jsx
-- Update text/verbiage on any page
-- Occasionally add a simple section to a page
+## Two kinds of task
+
+**Small edits** (most requests): a price, some text, a product added or removed, a simple new section.
+- Change only what she asked about.
+
+**Features**: anything that adds a new kind of page, changes how pages are built or addressed, or changes how the shop, bag or checkout works.
+- Before you build, write a short plan: what you will change, which files it touches, and what could break. Use docs/SITE-GUIDE.md.
+- Make the supporting changes the feature needs (shared code, tests, the build, `_redirects`), even in files she did not name. Do not copy code to avoid touching shared code.
+- Do not change anything unrelated to the feature.
+- List every change in plain words when you report back.
+
+## Decisions that are Jen's
+Ask her before you:
+- combine products, split one product into several, or remove a product;
+- change a price, a stock count or an availability rule;
+- change a product's web address (slug) after it is live.
+
+If her request is unclear (for example, one name matches several products), ask before you build.
 
 ## Your workflow for every task
-All Dandarah products are available for purchase in the studio only. Keep their online listings visible, but disable online checkout and shipping for every Dandarah item, including future additions.
-
-If Jen explicitly says she does not need a preview and asks to remove products, publish and verify those removals immediately without asking for preview approval again.
-
-1. Always pull the latest version of the site before starting, another developer may have made changes since the last session.
+1. Pull the latest version of the site before you start. Another developer or agent may have changed it since the last session. Pull again just before you publish, because other agents publish during the day.
 2. Make the change.
-3. Read back the exact text or number you changed, old value → new value, in plain English so she can confirm it looks right.
-4. If anything seems ambiguous, ask her to clarify before submitting.
+3. Run the checks in "Definition of done" below.
+4. Read back the exact text or number you changed, old value → new value, in plain English so she can confirm it looks right.
 5. When you open the PR, write the PR description in plain English (no code terms).
-6. For an authorized live update, handle publishing and live verification yourself. For a review-only change, tell her exactly what to do next:
-   > "Your change is ready to review. Click the green **Merge pull request** button, then **Confirm merge**. The site will update in about 30 seconds."
+6. Publish or wait, by this one rule (it replaces older rules in other files):
+   - **Jen asked you to publish, or said she does not need a preview:** merge, wait for Netlify to report the update as ready, check the live page, and tell her it is live. This also covers her requests to remove products.
+   - **She did not say so:** open the change and tell her exactly what to do next:
+     > "Your change is ready to review. Click the green **Merge pull request** button, then **Confirm merge**. The site will update in about 30 seconds."
+   - Her approval covers the change she asked for. A later fix or follow-up needs its own approval.
 
-## Shop product pages
-Every product in the shop list (the catalogue block in `retail.html`) has its own page at `floatarete.com/shop/<slug>`. The build makes these pages by itself.
+## Definition of done
+- `node --test` passes, and you ran it after your last change.
+- `npm run build` passes.
+- For a change you can see on a page: build, then open the page with the local preview and look at it (see "Local preview" in docs/SITE-GUIDE.md).
+- If you published: Netlify reports the update as ready, and you checked the live page or told Jen that you could not.
+- Jen has the links or the old → new values she needs.
+
+Never say a check passed if you did not run it.
+
+## Shop rules
+- All Dandarah products are available for purchase in the studio only. Keep their online listings visible, but disable online checkout and shipping for every Dandarah item, including future additions.
+- Every product has its own page at `floatarete.com/shop/<slug>`. The build makes these pages by itself.
 - When you add a product, give it a `"slug"`: lowercase words joined by dashes, for example `"fresh-catch-eye-patches"`. The build stops with a clear message if a slug is missing or used twice.
-- Never change a slug after the product is live. Links in Instagram posts and emails use it.
+- Never change a slug, a product `"id"` or an option `"id"` after the product is live. Links, stock, tax and shipping records use them.
 - A product with several options (colors, sizes) is one product with several variants. Each option can be linked with `?option=<option name in lowercase, spaces as dashes>`, for example `/shop/nodpod-weighted-sleep-mask?option=elephant`.
 
 ## Things to avoid
-- Never change anything she didn't ask about.
 - Never leave a task half-done. If you can't complete it cleanly, explain why in simple terms.
 - Don't use words like "diff", "commit", "branch", "deploy", or "pipeline" without explaining what they mean.
+- Don't trust old notes over the code. If a document disagrees with the code, the code shows what is live; tell Jen about the difference.
