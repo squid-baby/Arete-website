@@ -136,11 +136,23 @@ const RETAIL_CATALOG = JSON.parse(document.getElementById("retail-catalog-data")
 const retailMoney = (cents) => Number.isInteger(cents) && cents > 0
   ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100)
   : "Price coming soon";
-const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : preview ? "Stock being checked" : "Sold out";
+const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : preview ? "Stock being checked" : "Out of stock";
 
 const retailProductLabel = (product, variant, preview) => product.purchaseMode === "studio_only" ? "Available in studio only" : retailStockLabel(variant, preview);
 const retailProductPrice = (product, variant) => product.priceRangeCents
   ? `${retailMoney(product.priceRangeCents[0])}–${retailMoney(product.priceRangeCents[1])}` : retailMoney(variant.priceCents);
+
+// Product pages (/shop/<slug>) carry this block; the shop page does not.
+const RETAIL_PRODUCT_PAGE = JSON.parse(document.getElementById("retail-product-page")?.textContent || "null");
+const STUDIO_PHONE = "919-636-9899";
+const retailOptionSlug = (name) => name.toLowerCase().replace(/&/g, " and ").replace(/['\u2019]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// A product's permanent address. A chosen option (a color, a size) is kept in ?option=.
+const retailProductPath = (product, variant) => `/shop/${product.slug}${variant?.name && product.variants.length > 1 ? `?option=${retailOptionSlug(variant.name)}` : ""}`;
+const retailOptionIndex = (product, search) => {
+  const wanted = new URLSearchParams(search).get("option");
+  const index = wanted ? product.variants.findIndex((variant) => variant.name && retailOptionSlug(variant.name) === wanted) : -1;
+  return index < 0 ? 0 : index;
+};
 
 async function shopRequest(action, body, signal) {
   const response = await fetch(action === "checkout" ? "/.netlify/functions/shop-checkout" : `/.netlify/functions/shop?action=${action}`, {
@@ -171,18 +183,19 @@ function ShopReturns() {
   </details>;
 }
 
-function ProductCard({ product, onOpen, onAdd, preview }) {
+function ProductCard({ product, onAdd, preview }) {
   const [variantIndex, setVariantIndex] = useState(0);
   const variant = product.variants[variantIndex];
+  const href = retailProductPath(product, variant);
   return (
     <article className="shop-product">
-      <button className="shop-product__image" onClick={() => onOpen(product, variantIndex)} aria-label={`View ${product.name}`}>
+      <a className="shop-product__image" href={href} aria-label={`View ${product.name}`}>
         <img src={variant.image} alt={`${product.name}${variant.name ? ` in ${variant.name}` : ""}`} loading="lazy" width="1000" height="1000" />
         <span className="shop-product__status">{retailProductLabel(product, variant, preview)}</span>
-      </button>
+      </a>
       <div className="shop-product__body">
         <p className="shop-product__brand">{product.brand}</p>
-        <h3><button onClick={() => onOpen(product, variantIndex)}>{product.name}</button></h3>
+        <h3><a href={href}>{product.name}</a></h3>
         {product.variants.length > 1 ? (
           <label className="shop-option">
             <span>Choose an option</span>
@@ -193,7 +206,7 @@ function ProductCard({ product, onOpen, onAdd, preview }) {
         ) : variant.name ? <p className="shop-product__option">{variant.name}</p> : null}
         <div className="shop-product__bottom">
           <p className={`shop-product__price ${variant.priceCents === null ? "shop-product__price--pending" : ""}`}>{retailProductPrice(product, variant)}</p>
-          <button className="shop-product__details" onClick={() => onOpen(product, variantIndex)}>{product.purchaseMode === "studio_only" ? "See styles" : "View details"}</button>
+          <a className="shop-product__details" href={href}>{product.purchaseMode === "studio_only" ? "See styles" : "View details"}</a>
         </div>
         {product.fulfillment === "pickup_only" && <p className="shop-product__fulfillment">Pickup only</p>}
         {product.fulfillment === "ground_only" && <p className="shop-product__fulfillment">Ships by USPS ground</p>}
@@ -311,44 +324,64 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   </div>;
 }
 
-function RetailShop() {
+// Catalogue with live stock, and the bag, shared by the shop and product pages.
+function loadSavedBag() {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem("arete-retail-bag-v1") || "[]");
+    const known = new Set(RETAIL_CATALOG.products.filter((product) => product.purchaseMode !== "studio_only").flatMap((product) => product.variants.map((variant) => variant.id)));
+    return Array.isArray(saved) ? saved.filter((line) => known.has(line?.variantId) && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= 20).slice(0,25) : [];
+  } catch { return []; }
+}
+
+function useRetailShop() {
   const [catalog, setCatalog] = useState(RETAIL_CATALOG);
-  const [category, setCategory] = useState("All");
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(null);
-  const dialog = React.useRef(null);
+  // False until live stock arrives, so a page never shows a guessed stock label.
+  const [stockChecked, setStockChecked] = useState(false);
   const bagDialog = React.useRef(null);
   const [bagOpen, setBagOpen] = useState(false);
-  const [bag, setBag] = useState(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem("arete-retail-bag-v1") || "[]");
-      const known = new Set(RETAIL_CATALOG.products.filter((product) => product.purchaseMode !== "studio_only").flatMap((product) => product.variants.map((variant) => variant.id)));
-      return Array.isArray(saved) ? saved.filter((line) => known.has(line?.variantId) && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= 20).slice(0,25) : [];
-    } catch { return []; }
-  });
+  const [bag, setBag] = useState(loadSavedBag);
+  const preview = !catalog.checkoutEnabled;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) { setCatalog(value); setStockChecked(true); } }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+  useEffect(() => { try { window.localStorage.setItem("arete-retail-bag-v1", JSON.stringify(bag)); } catch {} }, [bag]);
+  useEffect(() => { if (bagOpen && !bagDialog.current?.open) bagDialog.current?.showModal(); }, [bagOpen]);
+
+  const addToBag = (product, index) => {
+    if (product.purchaseMode === "studio_only") return;
+    const variant = product.variants[index];
+    if (!preview && !(variant.stock > 0)) return;
+    setBag((current) => {
+      const old = current.find((line) => line.variantId === variant.id);
+      const maximum = preview ? 20 : Math.min(20, variant.stock);
+      return old ? current.map((line) => line.variantId === variant.id ? { ...line, quantity: Math.min(maximum, line.quantity + 1) } : line) : [...current, { variantId: variant.id, quantity: 1 }];
+    });
+    setBagOpen(true);
+  };
+
+  const bagCount = bag.reduce((sum, line) => sum + line.quantity, 0);
+  const bagButton = <button className="shop-bag-button" onClick={() => setBagOpen(true)} aria-label={`View shopping bag, ${bagCount} items`}>Bag <span>{bagCount}</span></button>;
+  const bagPanel = <dialog ref={bagDialog} className="shop-bag-dialog" aria-labelledby="shop-bag-title" onClose={() => setBagOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) bagDialog.current.close(); }}><ShoppingBag catalog={catalog} bag={bag} setBag={setBag} dialog={bagDialog} /></dialog>;
+  return { catalog, preview, stockChecked, bag, setBag, addToBag, bagButton, bagPanel };
+}
+
+function RetailShop() {
+  const { catalog, preview, setBag, addToBag, bagButton, bagPanel } = useRetailShop();
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
   const [orderMessage, setOrderMessage] = useState("");
   const products = catalog.products;
   const shippingPolicy = catalog.shippingPolicy || RETAIL_CATALOG.shippingPolicy;
-  const preview = !catalog.checkoutEnabled;
   const categories = ["All", ...new Set(products.map((product) => product.category))];
   const search = query.trim().toLocaleLowerCase();
   const results = products.filter((product) =>
     (category === "All" || product.category === category) &&
     `${product.name} ${product.brand} ${product.variants.map((variant) => variant.name).join(" ")}`.toLocaleLowerCase().includes(search)
   );
-  const openProduct = (product, index) => setSelected({ product, index, photoIndex: 0 });
 
-  useEffect(() => {
-    if (selected && !dialog.current?.open) dialog.current?.showModal();
-  }, [selected]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) setCatalog(value); }).catch(() => {});
-    return () => controller.abort();
-  }, []);
-  useEffect(() => { try { window.localStorage.setItem("arete-retail-bag-v1", JSON.stringify(bag)); } catch {} }, [bag]);
-  useEffect(() => { if (bagOpen && !bagDialog.current?.open) bagDialog.current?.showModal(); }, [bagOpen]);
   useEffect(() => {
     const sessionId = new URLSearchParams(window.location.search).get("order");
     if (!sessionId) return;
@@ -360,22 +393,6 @@ function RetailShop() {
     return () => controller.abort();
   }, []);
 
-  const addToBag = (product, index) => {
-    if (product.purchaseMode === "studio_only") return;
-    const variant = product.variants[index];
-    if (!preview && !(variant.stock > 0)) return;
-    setBag((current) => {
-      const old = current.find((line) => line.variantId === variant.id);
-      const maximum = preview ? 20 : Math.min(20, variant.stock);
-      return old ? current.map((line) => line.variantId === variant.id ? { ...line, quantity: Math.min(maximum, line.quantity + 1) } : line) : [...current, { variantId: variant.id, quantity: 1 }];
-    });
-    if (dialog.current?.open) dialog.current.close();
-    setBagOpen(true);
-  };
-
-  const option = selected?.product.variants[selected.index];
-  const photos = selected?.product.images?.length ? selected.product.images : option ? [{ src: option.image, alt: `${selected.product.name}${option.name ? ` in ${option.name}` : ""}` }] : [];
-  const photo = photos[selected?.photoIndex || 0] || photos[0];
   return (
     <section className="retail-shop" id="shop" aria-labelledby="shop-title">
       <div className="retail-shop__intro">
@@ -396,7 +413,7 @@ function RetailShop() {
       {preview && <div className="retail-shop__notice" role="note"><strong>A first look at the collection.</strong> These are preview prices. Try the bag while we get online ordering ready.</div>}
       {catalog.mode === "test" && <div className="retail-shop__notice" role="note"><strong>Test checkout.</strong> No real payments are being taken.</div>}
       {orderMessage && <div className="retail-shop__notice" role="status">{orderMessage}</div>}
-      <div className="retail-shop__bag-row"><button className="shop-bag-button" onClick={() => setBagOpen(true)} aria-label={`View shopping bag, ${bag.reduce((sum, line) => sum + line.quantity, 0)} items`}>Bag <span>{bag.reduce((sum, line) => sum + line.quantity, 0)}</span></button></div>
+      <div className="retail-shop__bag-row">{bagButton}</div>
       <div className="retail-shop__toolbar">
         <div className="retail-shop__filters" aria-label="Filter products by category">
           {categories.map((name) => <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
@@ -408,31 +425,103 @@ function RetailShop() {
       </div>
       <p className="retail-shop__count" aria-live="polite" aria-atomic="true">{results.length} {results.length === 1 ? "find" : "finds"}</p>
       <div className="retail-shop__grid">
-        {results.map((product) => <ProductCard key={product.id} product={product} onOpen={openProduct} onAdd={addToBag} preview={preview} />)}
+        {results.map((product) => <ProductCard key={product.id} product={product} onAdd={addToBag} preview={preview} />)}
       </div>
       {results.length === 0 && <div className="retail-shop__empty"><p>No finds match that search.</p><button onClick={() => { setQuery(""); setCategory("All"); }}>Show the whole collection</button></div>}
-      <dialog ref={dialog} className="shop-dialog" aria-labelledby="shop-product-title" onClose={() => setSelected(null)} onClick={(event) => { if (event.target === event.currentTarget) dialog.current.close(); }}>
-        {selected && <div className="shop-dialog__inner">
-          <button className="shop-dialog__close" aria-label="Close product details" onClick={() => dialog.current.close()} autoFocus>Close <span aria-hidden="true">×</span></button>
-          <div className="shop-dialog__photo"><img src={photo.src} alt={photo.alt} width="1000" height="1000" />
-            {photos.length > 1 && <p className="shop-gallery__caption">{photo.alt}</p>}
-            {photos.length > 1 && <div className="shop-gallery" aria-label="Product photos">{photos.map((image, index) => <button key={`${image.src}-${index}`} aria-label={`Show photo: ${image.alt}`} aria-pressed={(selected.photoIndex || 0) === index} onClick={() => setSelected({ ...selected, photoIndex: index })}><img src={image.src} alt={image.alt} width="100" height="100" loading="lazy" /></button>)}</div>}
-          </div>
-          <div className="shop-dialog__content">
-            <p className="shop-product__brand">{selected.product.brand}</p>
-            <h2 id="shop-product-title">{selected.product.name}</h2>
-            <p className="shop-dialog__price">{retailProductPrice(selected.product, option)}</p>
-            {selected.product.variants.length > 1 ? <label className="shop-option"><span>Choose an option</span><select value={selected.index} onChange={(event) => setSelected({ ...selected, index: Number(event.target.value), photoIndex: 0 })}>{selected.product.variants.map((variant, index) => <option key={variant.id} value={index}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
-            <p className="shop-dialog__availability">{retailProductLabel(selected.product, option, preview)}{selected.product.fulfillment === "pickup_only" ? " · Pickup only" : selected.product.fulfillment === "ground_only" ? " · Ships by USPS ground" : ""}</p>
-            {selected.product.purchaseMode !== "studio_only" && <button className="shop-add" disabled={!preview && !(option.stock > 0)} onClick={() => addToBag(selected.product, selected.index)}>{preview ? "Try in bag" : option.stock > 0 ? "Add to bag" : retailStockLabel(option, preview)}</button>}
-            <div className="shop-dialog__description">{selected.product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
-            {selected.product.purchaseMode !== "studio_only" && <p className="shop-dialog__sku">Product code: {option.sku}</p>}
-          </div>
-        </div>}
-      </dialog>
-      <dialog ref={bagDialog} className="shop-bag-dialog" aria-labelledby="shop-bag-title" onClose={() => setBagOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) bagDialog.current.close(); }}><ShoppingBag catalog={catalog} bag={bag} setBag={setBag} dialog={bagDialog} /></dialog>
+      {bagPanel}
     </section>
   );
+}
+
+// ---------- Product page (/shop/<slug>) ----------
+function ShareProduct({ product, variant }) {
+  const [canShare, setCanShare] = useState(false);
+  const [status, setStatus] = useState("");
+  const url = `https://floatarete.com${retailProductPath(product, variant)}`;
+  useEffect(() => { setCanShare(typeof navigator.share === "function"); }, []);
+  async function copy() {
+    try { await navigator.clipboard.writeText(url); setStatus("Link copied."); }
+    catch { setStatus(`Copy this link: ${url}`); }
+  }
+  async function share() {
+    try { await navigator.share({ title: product.name, text: `${product.name} at Areté`, url }); }
+    catch (error) { if (error.name !== "AbortError") copy(); }
+  }
+  return <div className="shop-share">
+    {canShare && <button type="button" onClick={share}>Share</button>}
+    <button type="button" onClick={copy}>Copy link</button>
+    <p className="shop-share__status" role="status" aria-live="polite">{status}</p>
+  </div>;
+}
+
+function RelatedProducts({ product, products }) {
+  const related = products.filter((other) => other.id !== product.id && other.category === product.category).slice(0, 4);
+  if (!related.length) return null;
+  return <section className="shop-related" aria-labelledby="shop-related-title">
+    <h2 id="shop-related-title">More <em>{product.category.toLocaleLowerCase()}</em> finds</h2>
+    <div className="shop-related__grid">{related.map((other) => <a key={other.id} className="shop-related__item" href={retailProductPath(other)}>
+      <img src={other.variants[0].image} alt="" loading="lazy" width="300" height="300" />
+      <span className="shop-product__brand">{other.brand}</span>
+      <span className="shop-related__name">{other.name}</span>
+      <span>{retailProductPrice(other, other.variants[0])}</span>
+    </a>)}</div>
+  </section>;
+}
+
+function ProductPage({ slug }) {
+  const { catalog, preview, stockChecked, addToBag, bagButton, bagPanel } = useRetailShop();
+  const product = catalog.products.find((item) => item.slug === slug);
+  const [index, setIndex] = useState(() => product ? retailOptionIndex(product, window.location.search) : 0);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  if (!product) return <section className="shop-page shop-page--missing"><h1>This item is no longer in the online shop.</h1><p><a className="shop-add" href="/retail.html#shop">Browse the collection</a></p></section>;
+
+  const option = product.variants[index] || product.variants[0];
+  const studioOnly = product.purchaseMode === "studio_only";
+  const canBuy = !studioOnly && (preview || option.stock > 0);
+  const photos = product.images?.length ? product.images : [{ src: option.image, alt: `${product.name}${option.name ? ` in ${option.name}` : ""}` }];
+  const photo = photos[photoIndex] || photos[0];
+  const status = !stockChecked && !studioOnly ? "Checking stock…" : retailProductLabel(product, option, preview);
+  const chooseOption = (next) => {
+    setIndex(next); setPhotoIndex(0);
+    // Keep the address in step with the chosen option, so a copied link opens it.
+    const params = new URLSearchParams(window.location.search);
+    const name = product.variants[next].name;
+    if (name) params.set("option", retailOptionSlug(name)); else params.delete("option");
+    const query = params.toString();
+    window.history.replaceState(null, "", `/shop/${product.slug}${query ? `?${query}` : ""}`);
+  };
+
+  return <>
+    <section className="shop-page" aria-labelledby="shop-product-title">
+      <div className="shop-page__top">
+        <nav className="shop-page__crumbs" aria-label="Breadcrumb"><a href="/retail.html#shop">Shop</a><span aria-hidden="true"> / </span><span>{product.category}</span></nav>
+        {bagButton}
+      </div>
+      <div className="shop-page__inner">
+        <div className="shop-page__photo">
+          <img src={photo.src} alt={photo.alt} width="1000" height="1000" />
+          {photos.length > 1 && <p className="shop-gallery__caption">{photo.alt}</p>}
+          {photos.length > 1 && <div className="shop-gallery" aria-label="Product photos">{photos.map((image, number) => <button key={`${image.src}-${number}`} aria-label={`Show photo: ${image.alt}`} aria-pressed={photoIndex === number} onClick={() => setPhotoIndex(number)}><img src={image.src} alt={image.alt} width="100" height="100" loading="lazy" /></button>)}</div>}
+        </div>
+        <div className="shop-page__content">
+          <p className="shop-product__brand">{product.brand}</p>
+          <h1 id="shop-product-title">{product.name}</h1>
+          <p className="shop-page__price">{retailProductPrice(product, option)}</p>
+          {product.variants.length > 1 ? <label className="shop-option"><span>{studioOnly ? "Styles" : "Choose an option"}</span><select value={index} onChange={(event) => chooseOption(Number(event.target.value))}>{product.variants.map((variant, number) => <option key={variant.id} value={number}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
+          <p className="shop-page__availability" role="status">{status}{product.fulfillment === "pickup_only" ? " · Pickup only" : product.fulfillment === "ground_only" ? " · Ships by USPS ground" : ""}</p>
+          {!studioOnly && <button className="shop-add" disabled={!stockChecked || !canBuy} onClick={() => addToBag(product, index)}>{!stockChecked ? "Checking stock…" : preview ? "Try in bag" : canBuy ? "Add to bag" : retailStockLabel(option, preview)}</button>}
+          {(studioOnly || (stockChecked && !canBuy)) && <p className="shop-page__call">Call the studio at <a href={`tel:+1${STUDIO_PHONE.replace(/-/g, "")}`}>{STUDIO_PHONE}</a> to check availability in store.</p>}
+          <ShareProduct product={product} variant={option} />
+          <div className="shop-page__description">{product.description.split(/\n\s*\n/).map((paragraph, number) => <p key={number}>{paragraph}</p>)}</div>
+          {!studioOnly && <p className="shop-page__sku">Product code: {option.sku}</p>}
+          {!studioOnly && <div className="shop-page__policies"><ShopPreparation fulfillment={product.fulfillment === "pickup_only" ? "pickup" : undefined} /><ShopReturns /></div>}
+          <p className="shop-page__back"><a href="/retail.html#shop">← Back to the whole collection</a></p>
+        </div>
+      </div>
+      {bagPanel}
+    </section>
+    <RelatedProducts product={product} products={catalog.products} />
+  </>;
 }
 
 // ---------- Curator note ----------
@@ -522,12 +611,14 @@ function ServicePage({ mobile }) {
     <div className={`page ${mobile ? "page--mobile" : "page--desktop"}`}>
       <div className="grain" />
       <TopNav mobile={mobile} />
+      {RETAIL_PRODUCT_PAGE ? <ProductPage slug={RETAIL_PRODUCT_PAGE.slug} /> : <>
       <Hero mobile={mobile} />
       <RetailShop />
       <Curator mobile={mobile} />
       <Categories mobile={mobile} />
       <FinalCTA mobile={mobile} />
       {mobile && <StickyBar />}
+      </>}
     </div>);
 }
 

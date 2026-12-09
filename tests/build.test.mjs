@@ -143,3 +143,47 @@ test("home page images have alt text and are small", () => {
   }
   assert.ok(statSync(join(root, "assets/arete-logo.png")).size < 200 * 1024, "logo is over 200 KB");
 });
+
+// ---------- Shop product pages (/shop/<slug>) ----------
+const catalog = JSON.parse(read(root, "retail.html").match(/id="retail-catalog-data">([\s\S]*?)<\/script>/)[1]);
+
+test("every shop product has its own built page with preview tags and schema", () => {
+  const files = readdirSync(join(dist, "shop"));
+  assert.equal(files.length, catalog.products.length, "one page per product");
+  for (const product of catalog.products) {
+    const html = read(dist, "shop", `${product.slug}.html`);
+    const url = `https://floatarete.com/shop/${product.slug}`;
+    assert.match(html, /<base href="\/" \/>/, `${product.slug}: relative links need the site root`);
+    assert.ok(html.includes(`<link rel="canonical" href="${url}" />`), `${product.slug}: canonical`);
+    assert.ok(html.includes(`<meta property="og:url" content="${url}" />`), `${product.slug}: og:url`);
+    assert.match(html, /<meta property="og:type" content="product" \/>/);
+    const image = html.match(/<meta property="og:image" content="https:\/\/floatarete\.com\/([^"]+)" \/>/);
+    assert.ok(image, `${product.slug}: no og:image`);
+    assert.ok(statSync(join(dist, image[1])).size > 0, `${product.slug}: preview photo missing`);
+    assert.doesNotMatch(html, /floatarete\.com\/retail\.html" \/>/, `${product.slug}: still points at the shop page`);
+    const schemas = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    const schema = schemas.find((s) => s["@type"] === "Product");
+    assert.ok(schema, `${product.slug}: no Product schema`);
+    assert.equal(schema.name, product.name);
+    assert.equal(schema.url, url);
+    assert.ok(schema.offers?.priceCurrency === "USD", `${product.slug}: no price in schema`);
+    assert.ok(html.includes(`id="retail-product-page">{"slug":"${product.slug}"}`), `${product.slug}: page does not say which product to show`);
+    // The product text is in the HTML, so link previews and search engines read it without JavaScript.
+    assert.match(html, /<h1 id="shop-product-title">/, `${product.slug}: no product heading in the HTML`);
+  }
+});
+
+test("the three launch products have their requested addresses", () => {
+  for (const slug of ["fresh-catch-eye-patches", "nodpod-weighted-sleep-mask", "santas-workshop-soy-candle"]) {
+    assert.ok(statSync(join(dist, "shop", `${slug}.html`)).size > 0, slug);
+  }
+});
+
+test("every product address is in the built sitemap", () => {
+  const sitemap = read(dist, "sitemap.xml");
+  for (const product of catalog.products) assert.ok(sitemap.includes(`<loc>https://floatarete.com/shop/${product.slug}</loc>`), product.slug);
+});
+
+test("_redirects shows product pages at /shop/<slug>", () => {
+  assert.match(read(root, "_redirects"), /^\/shop\/:slug\s+\/shop\/:slug\.html\s+200$/m);
+});

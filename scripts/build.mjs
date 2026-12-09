@@ -9,6 +9,7 @@
 //   3. Schema that the page made in the browser (FAQPage, Person) is written
 //      into the HTML file.
 //   4. Old FloatHelm links point straight to Boulevard.
+//   5. Every shop product gets its own page at /shop/<slug> (see product-pages.mjs).
 //
 // Run locally with:  npm run build
 import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, readdirSync } from "node:fs";
@@ -17,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import vm from "node:vm";
 import { createRequire } from "node:module";
+import { readCatalog, checkSlugs, productPageSource, sitemapEntries } from "./product-pages.mjs";
 
 const require = createRequire(import.meta.url);
 const babel = require("@babel/core");
@@ -134,6 +136,42 @@ export function renderPage(html, compiled, { search = "" } = {}) {
 
 const hash = (s) => createHash("sha256").update(s).digest("hex").slice(0, 10);
 
+// Fill a React page's empty #root with its text and swap the browser compiler
+// for the precompiled script. Returns null for pages without React.
+function prerender(html, compiled, name) {
+  const scripts = [...html.matchAll(BABEL_SCRIPT)].map((m) => basename(m[1]));
+  if (!scripts.length) return null;
+  if (!html.includes(ROOT_DIV)) throw new Error(`${name}: no empty <div id="root"> to fill`);
+
+  const { markup, schema } = renderPage(html, scripts.map((s) => [s, compiled.get(s).code]));
+  return html
+    .replace(BABEL_TAG, "")
+    .replace(BABEL_SCRIPT, (_, src) => {
+      const c = compiled.get(basename(src));
+      return `<script src="${c.out}?v=${c.version}"></script>`;
+    })
+    .replace(ROOT_DIV, () => `<div id="root">${markup}</div>`)
+    // Content that fades in on scroll must still show when JavaScript is off.
+    .replace("</head>", () => `${schema ? schema + "\n" : ""}  <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>\n</head>`);
+}
+
+// One page per shop product at dist/shop/<slug>.html (served at /shop/<slug>),
+// and each product address added to the sitemap.
+export function buildProductPages(compiled) {
+  const retail = readFileSync(join(root, "retail.html"), "utf8");
+  const { products } = readCatalog(retail);
+  checkSlugs(products);
+  mkdirSync(join(dist, "shop"), { recursive: true });
+  for (const product of products) {
+    const html = prerender(productPageSource(retail, product, root), compiled, `shop/${product.slug}`);
+    writeFileSync(join(dist, "shop", `${product.slug}.html`), html);
+  }
+  const sitemap = join(dist, "sitemap.xml");
+  const today = new Date().toISOString().slice(0, 10);
+  writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `\n  <!-- Shop products (added by the build) -->\n${sitemapEntries(products, today)}\n\n</urlset>`));
+  return products;
+}
+
 export function build() {
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist);
@@ -153,24 +191,13 @@ export function build() {
   const routes = loadBookingRoutes();
   const pages = [];
   for (const name of readdirSync(root).filter((f) => f.endsWith(".html"))) {
-    let html = readFileSync(join(root, name), "utf8");
-    const scripts = [...html.matchAll(BABEL_SCRIPT)].map((m) => basename(m[1]));
-    if (!scripts.length) continue;
-    if (!html.includes(ROOT_DIV)) throw new Error(`${name}: no empty <div id="root"> to fill`);
-
-    const { markup, schema } = renderPage(html, scripts.map((s) => [s, compiled.get(s).code]));
-    html = html
-      .replace(BABEL_TAG, "")
-      .replace(BABEL_SCRIPT, (_, src) => {
-        const c = compiled.get(basename(src));
-        return `<script src="${c.out}?v=${c.version}"></script>`;
-      })
-      .replace(ROOT_DIV, () => `<div id="root">${markup}</div>`)
-      // Content that fades in on scroll must still show when JavaScript is off.
-      .replace("</head>", () => `${schema ? schema + "\n" : ""}  <noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>\n</head>`);
+    const html = prerender(readFileSync(join(root, name), "utf8"), compiled, name);
+    if (!html) continue;
     writeFileSync(join(dist, name), html);
     pages.push(name);
   }
+
+  buildProductPages(compiled);
 
   // Every published page (blog posts too) links straight to Boulevard.
   const htmlFiles = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".html"));
@@ -184,4 +211,5 @@ export function build() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pages = build();
   console.log(`Built ${pages.length} pages into dist/: ${pages.join(", ")}`);
+  console.log(`Built ${readdirSync(join(dist, "shop")).length} product pages into dist/shop/`);
 }

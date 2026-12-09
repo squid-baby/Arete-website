@@ -18,6 +18,9 @@
 /faq                                         /faq.html                     301
 /blog-1                                      /blog.html                    301
 /shop                                        /retail.html                  301
+# One page per shop product. The build writes dist/shop/<slug>.html; this
+# 200 rule shows it at the clean address floatarete.com/shop/<slug>.
+/shop/:slug                                  /shop/:slug.html              200
 /product-page/*                              /retail.html                  301
 /forum                                       /                             301
 
