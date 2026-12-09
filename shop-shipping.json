@@ -42,14 +42,6 @@
       "basis": "supplier item weight; packing added separately",
       "verificationMethod": "owner approved supplier listing"
     },
-    "71bc8cfbce10c7": {
-      "value": 1.0,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "1.0 oz",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
     "a469a73bad4851": {
       "value": null,
       "verified": false,
