@@ -2,8 +2,10 @@
 .DS_Store
 Thumbs.db
 
-# Local Claude Code settings
-.claude/
+# Local Claude Code settings. The shared review agents and skills are kept in git.
+.claude/*
+!.claude/agents/
+!.claude/skills/
 
 # Editor
 .vscode/
