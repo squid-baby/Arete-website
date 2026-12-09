@@ -14,6 +14,8 @@ Jen is the site owner and is not technical. Use plain, friendly language. No jar
 - Occasionally add a simple section to a page
 
 ## Your workflow for every task
+All Dandarah products are available for purchase in the studio only. Keep their online listings visible, but disable online checkout and shipping for every Dandarah item, including future additions.
+
 If Jen explicitly says she does not need a preview and asks to remove products, publish and verify those removals immediately without asking for preview approval again.
 
 1. Always pull the latest version of the site before starting, another developer may have made changes since the last session.

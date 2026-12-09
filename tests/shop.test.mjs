@@ -548,6 +548,7 @@ test("the approved launch catalogue has real images and enables stock-controlled
   assert.equal(new Set(variants.map((variant) => variant.id)).size, variants.length);
   assert.equal(data.products.some((product) => /rogue|mureti|champion green|mole hollow/i.test(product.brand)), false);
   for (const product of data.products) for (const variant of product.variants) { if (product.purchaseMode !== "studio_only") assert.ok(variant.priceCents > 0); assert.match(variant.image, /^assets\/shop\/[a-f0-9]+\.jpg$/); assert.equal(variant.stock, null); }
+  for (const product of data.products.filter((product) => product.brand === "Dandarah")) assert.equal(product.purchaseMode, "studio_only");
   const ornaments = data.products.filter((product) => product.brand === "Dandarah" && /Ornaments/.test(product.name));
   assert.equal(ornaments.length, 1); assert.equal(ornaments[0].purchaseMode, "studio_only");
   assert.equal(ornaments[0].images.length, 9); assert.equal(ornaments[0].variants.length, 1);
