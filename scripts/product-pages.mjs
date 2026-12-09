@@ -44,7 +44,8 @@ const dollars = (cents) => (cents / 100).toFixed(2);
 
 // One or two plain sentences for search results and link previews.
 export function summary(text, limit = 155) {
-  const plain = text.split(/\n\s*\n/)[0].replace(/\s+/g, " ").trim();
+  const paragraphs = text.split(/\n\s*\n/);
+  const plain = (paragraphs.find((paragraph) => !/^\s*please note\b/i.test(paragraph)) || paragraphs[0]).replace(/\s+/g, " ").trim();
   if (plain.length <= limit) return plain;
   const cut = plain.slice(0, limit - 1);
   return cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.\-–—\s]+$/, "") + "…";
@@ -157,6 +158,8 @@ export function productPageSource(retailHtml, product, root) {
   return `${html.slice(0, at)}\n  <script type="application/json" id="retail-product-page">${JSON.stringify({ slug: product.slug })}</script>${html.slice(at)}`;
 }
 
-export function sitemapEntries(products, lastmod) {
-  return products.map((product) => `  <url>\n    <loc>${productUrl(product)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`).join("\n");
+// No <lastmod>: the build cannot tell when one product last changed, and a
+// date that changes on every build teaches search engines to ignore it.
+export function sitemapEntries(products) {
+  return products.map((product) => `  <url>\n    <loc>${productUrl(product)}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`).join("\n");
 }

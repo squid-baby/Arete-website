@@ -6,7 +6,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../booking-notice.js", import.meta.url), "utf8");
 const widget = "https://www.joinblvd.com/b/52268a33-85eb-4646-b0f0-8a61f9510654/widget";
 
-function browser(withWidget = true) {
+function browser(withWidget = true, pathname = "/") {
   let handleClick;
   const calls = [];
   const dialogs = [];
@@ -23,7 +23,7 @@ function browser(withWidget = true) {
     querySelectorAll: () => [], querySelector: () => ({ parentNode: { insertBefore() {} } }),
     addEventListener(name, fn) { if (name === "click") handleClick = fn; },
   };
-  const location = { href: "https://floatarete.com/", origin: "https://floatarete.com", pathname: "/", assign: (url) => calls.push({ fallback: url }) };
+  const location = { href: "https://floatarete.com" + pathname, origin: "https://floatarete.com", pathname, assign: (url) => calls.push({ fallback: url }) };
   const window = { location, blvd: withWidget ? { openBookingWidget: (options) => calls.push(options.urlParams) } : undefined };
   vm.runInNewContext(source, { document, window, URL });
   function click(href, dataset = {}) {
@@ -62,4 +62,10 @@ test("the full-page fallback also resets ordinary booking to the main menu", () 
   const url = new URL(result.fallback);
   assert.equal(url.searchParams.get("visitType"), "SELF_VISIT");
   assert.equal(url.searchParams.get("path"), "/cart/menu");
+});
+
+test("Book Now on a shop product page opens booking instead of going to the home page", () => {
+  // Product pages use <base href="/">, so the menu's #book-now becomes /#book-now there.
+  const page = browser(true, "/shop/fresh-catch-eye-patches");
+  assert.deepEqual(page.click("https://floatarete.com/#book-now"), { path: "/cart/menu", visitType: "SELF_VISIT" });
 });

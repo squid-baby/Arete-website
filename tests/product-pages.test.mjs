@@ -78,12 +78,26 @@ test("image size is read from JPEG and PNG files", () => {
   assert.equal(imageSize(Buffer.from("not an image")), null);
 });
 
-test("sitemap entries use the clean product address", () => {
-  assert.match(sitemapEntries([{ slug: "a-thing" }], "2026-12-09"), /<loc>https:\/\/floatarete\.com\/shop\/a-thing<\/loc>\n\s*<lastmod>2026-12-09<\/lastmod>/);
+test("sitemap entries use the clean product address and no build-day date", () => {
+  const entries = sitemapEntries([{ slug: "a-thing" }]);
+  assert.match(entries, /<loc>https:\/\/floatarete\.com\/shop\/a-thing<\/loc>/);
+  assert.doesNotMatch(entries, /lastmod/);
+});
+
+test("a \"Please note\" paragraph is skipped in previews", () => {
+  assert.equal(summary("Please note: colors vary.\n\nA silk scarf bangle."), "A silk scarf bangle.");
 });
 
 test("shop cards link to product pages; the old pop-up is gone", () => {
-  const jsx = readFileSync(join(root, "retail.jsx"), "utf8");
+  const jsx = readFileSync(join(root, "retail-shop.jsx"), "utf8");
   assert.match(jsx, /className="shop-product__details" href=\{href\}/);
   assert.doesNotMatch(jsx, /shop-dialog/);
+});
+
+test("the retail page loads its three script parts in order, and declares React hooks once", () => {
+  const scripts = [...retail.matchAll(/<script type="text\/babel" src="(retail[^"?]*)/g)].map((m) => m[1]);
+  assert.deepEqual(scripts, ["retail-shop.jsx", "retail-product-page.jsx", "retail.jsx"]);
+  // Scripts on one page share top-level names; a second declaration stops the page.
+  const declaring = scripts.filter((file) => /const \{ useState, useEffect \} = React/.test(readFileSync(join(root, file), "utf8")));
+  assert.deepEqual(declaring, ["retail-shop.jsx"]);
 });

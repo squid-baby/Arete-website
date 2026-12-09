@@ -15,7 +15,8 @@ const DECOR_URL = "https://decorbyarete.com";
 // Every file that renders the site menu. tweaks-panel.jsx is a design tool, not a page.
 // The /reset campaign page has a short header on purpose (one offer, one path
 // to checkout), so its files are left out.
-const NO_SITE_MENU = new Set(["tweaks-panel.jsx", "reset.jsx", "reset-campaign.jsx"]);
+// retail-shop.jsx and retail-product-page.jsx are parts of the retail page; its menu is in retail.jsx.
+const NO_SITE_MENU = new Set(["tweaks-panel.jsx", "reset.jsx", "reset-campaign.jsx", "retail-shop.jsx", "retail-product-page.jsx"]);
 const pages = [
   ...readdirSync(root).filter((f) => f.endsWith(".jsx") && !NO_SITE_MENU.has(f)),
   "privacy.html",
