@@ -32,7 +32,7 @@ function TopNav({ mobile }) {
         <button className="nav__menu" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}><IconMenu /></button> :
         <nav className="nav__links">
             <div className="nav__dropdown">
-              <a href="#" className="nav__dropdown-trigger">
+              <a href="#" className="nav__dropdown-trigger" onClick={(event) => event.preventDefault()}>
                 Services
                 <svg className="nav__dropdown-caret" width="9" height="9" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                   <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -150,7 +150,7 @@ const retailOptionSlug = (name) => name.toLowerCase().replace(/&/g, " and ").rep
 const retailProductPath = (product, variant) => `/shop/${product.slug}${variant?.name && product.variants.length > 1 ? `?option=${retailOptionSlug(variant.name)}` : ""}`;
 const retailOptionIndex = (product, search) => {
   const wanted = new URLSearchParams(search).get("option");
-  const index = wanted ? product.variants.findIndex((variant) => variant.name && retailOptionSlug(variant.name) === wanted) : -1;
+  const index = wanted ? product.variants.findIndex((variant) => variant.name && retailOptionSlug(variant.name) === retailOptionSlug(wanted)) : -1;
   return index < 0 ? 0 : index;
 };
 
@@ -344,7 +344,9 @@ function useRetailShop() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) { setCatalog(value); setStockChecked(true); } }).catch(() => {});
+    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) setCatalog(value); }).catch(() => {})
+      // On failure the saved catalogue stays: nothing can be added, and the page shows the studio phone.
+      .finally(() => { if (!controller.signal.aborted) setStockChecked(true); });
     return () => controller.abort();
   }, []);
   useEffect(() => { try { window.localStorage.setItem("arete-retail-bag-v1", JSON.stringify(bag)); } catch {} }, [bag]);

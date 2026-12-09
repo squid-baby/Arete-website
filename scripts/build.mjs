@@ -167,8 +167,7 @@ export function buildProductPages(compiled) {
     writeFileSync(join(dist, "shop", `${product.slug}.html`), html);
   }
   const sitemap = join(dist, "sitemap.xml");
-  const today = new Date().toISOString().slice(0, 10);
-  writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `\n  <!-- Shop products (added by the build) -->\n${sitemapEntries(products, today)}\n\n</urlset>`));
+  writeFileSync(sitemap, readFileSync(sitemap, "utf8").replace("</urlset>", () => `\n  <!-- Shop products (added by the build) -->\n${sitemapEntries(products)}\n\n</urlset>`));
   return products;
 }
 
