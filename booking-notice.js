@@ -191,8 +191,9 @@
 
       var destination;
       try { destination = new URL(anchor.href, window.location.href); } catch (error) { return; }
-      var isLocalBooking = destination.origin === window.location.origin &&
-        destination.pathname === window.location.pathname && destination.hash === BOOKING_HASH;
+      // Any same-site #book-now link opens booking in place. Product pages use
+      // <base href="/">, so their #book-now resolves to /#book-now.
+      var isLocalBooking = destination.origin === window.location.origin && destination.hash === BOOKING_HASH;
       var isBoulevard = (destination.hostname === "www.joinblvd.com" || destination.hostname === "joinblvd.com") &&
         destination.pathname === "/b/" + BUSINESS_ID + "/widget";
       var path = anchor.dataset.blvdPath || destination.searchParams.get("path") || "";
