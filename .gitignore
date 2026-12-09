@@ -32,3 +32,9 @@ dist/
 
 # Local shop setup notes, never uploaded
 /docs/SHOP-LOCAL-STATUS.md
+
+# Private local material and helper tools
+.codex-tools/
+output/
+private/
+private-archive*/

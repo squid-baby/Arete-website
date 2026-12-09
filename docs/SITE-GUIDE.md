@@ -56,3 +56,6 @@ Open `http://127.0.0.1:8765/retail.html#shop`, or a product page such as `http:/
 ## Checks
 - `node --test` runs every check. It must pass before you publish.
 - New features need new tests. Put build output checks in `tests/build.test.mjs` and other checks in their own test file.
+
+## Project organization
+AGENTS.md is the shared rulebook; CLAUDE.md points to it. Store context is in docs/online-store/CLAUDE_MEMO.md. Private operational records and unfinished historical copies live outside this repository. The build excludes docs, Markdown files, local helper tools, output and private folders from the public site.

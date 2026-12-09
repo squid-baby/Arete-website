@@ -30,7 +30,7 @@ const dist = join(root, "dist");
 
 // Files and folders that are for the project, not for site visitors.
 const NOT_PUBLISHED = new Set([
-  ".git", ".gitignore", ".claude", ".netlify", "node_modules", "dist", "scripts", "tests", "docs",
+  ".codex-tools", "output", "private", ".git", ".gitignore", ".claude", ".netlify", "node_modules", "dist", "scripts", "tests", "docs",
   "package.json", "package-lock.json", "netlify.toml", "README.md", "AGENTS.md", "netlify", "shop-shipping.json", "shop-tax.json",
 ]);
 

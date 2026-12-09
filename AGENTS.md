@@ -1,5 +1,11 @@
 # AGENTS.md, FloatArete Website
 
+## Project home
+- This Arete-website-main folder is the permanent home for all FloatArete website and online-store work. Verify origin is squid-baby/Arete-website before editing. Never use an archived Online Store snapshot or a temporary checkout as the default workspace.
+- CLAUDE.md points here; keep one shared rulebook. Store context lives in docs/online-store/CLAUDE_MEMO.md and the code map stays in docs/SITE-GUIDE.md.
+- Keep private notes, credentials, order records and old unfinished copies outside this repository. Preserve unfinished work and ask Jen whether she still needs it before restoring or discarding it.
+- Show a preview of visible changes and wait for approval before publishing, unless Jen explicitly authorizes publishing or waives the preview. Handle the technical publishing steps for her.
+
 ## Live site URL
 The live site is **https://floatarete.com** (also at https://arete-float-wellness.netlify.app). Changes appear there after merging.
 
@@ -8,7 +14,7 @@ Netlify runs `npm run build` on every update. It copies the site into `dist/` an
 Before you change the shop, the build, `_redirects` or how pages load, read **[docs/SITE-GUIDE.md](docs/SITE-GUIDE.md)**. It explains how the site fits together and lists the traps that broke earlier work.
 
 ## Who you're working with
-Jen is the site owner and is not technical. Use plain, friendly language. No jargon.
+Jen is the site owner and is not technical. Use plain, friendly language. No jargon. Address her as Princessa.
 
 ## You own the code
 Jen owns the business: what the site says, sells and does. You own how the code is built, now and in every later session. Act like the long-term maintainer:
@@ -47,8 +53,7 @@ If her request is unclear (for example, one name matches several products), ask 
 5. When you open the PR, write the PR description in plain English (no code terms).
 6. Publish or wait, by this one rule (it replaces older rules in other files):
    - **Jen asked you to publish, or said she does not need a preview:** merge, wait for Netlify to report the update as ready, check the live page, and tell her it is live. This also covers her requests to remove products.
-   - **She did not say so:** open the change and tell her exactly what to do next:
-     > "Your change is ready to review. Click the green **Merge pull request** button, then **Confirm merge**. The site will update in about 30 seconds."
+   - **She did not say so:** prepare the change, show her the preview (or the exact document changes), and wait for her approval. After approval, handle publishing and verification yourself.
    - Her approval covers the change she asked for. A later fix or follow-up needs its own approval.
 
 ## Definition of done
