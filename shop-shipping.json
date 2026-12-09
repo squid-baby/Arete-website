@@ -366,38 +366,6 @@
       "basis": "supplier item weight; packing added separately",
       "verificationMethod": "owner approved supplier listing"
     },
-    "9a8d517f30816a": {
-      "value": 9.53,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "270.0 g",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
-    "6bd9173a9f4e1d": {
-      "value": 14.11,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "400.0 g",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
-    "182ad8e22c44b0": {
-      "value": 14.11,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "400.0 g",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
-    "99bc582a7cf3be": {
-      "value": 9.6,
-      "verified": true,
-      "source": "faire",
-      "listedWeight": "0.6 lb",
-      "basis": "supplier item weight; packing added separately",
-      "verificationMethod": "owner approved supplier listing"
-    },
     "6e32d73d05bf5b": {
       "value": 4.96,
       "verified": true,
