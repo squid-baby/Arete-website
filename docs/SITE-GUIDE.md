@@ -7,6 +7,20 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 - `npm run build` (`scripts/build.mjs`) copies the site into `dist/`, compiles the `.jsx` files, and writes each page's text into its HTML. Netlify publishes `dist/`.
 - `scripts/product-pages.mjs` makes one page per shop product: `dist/shop/<slug>.html`. A `200` rule in `_redirects` shows it at `/shop/<slug>`.
 
+## Code map
+| Job | Where |
+| --- | --- |
+| Build: copy, compile, write page text into HTML | `scripts/build.mjs` |
+| One page per product, its preview tags and schema | `scripts/product-pages.mjs` |
+| Retail page layout and the shop/product switch | `retail.jsx` |
+| Shop catalogue, labels, bag, checkout, product cards | `retail-shop.jsx` |
+| Product page (`/shop/<slug>`) | `retail-product-page.jsx` |
+| Shop server: catalogue, quotes, checkout, stock | `netlify/lib/shop-*.mjs` (`netlify/functions/` only routes requests) |
+| Booking buttons on every page | `booking-notice.js` |
+| Local preview server | `scripts/preview-shop.mjs` (start) and `scripts/preview-server.mjs` (addresses, local React) |
+
+Scripts on one page share their top-level names. The retail page loads `retail-shop.jsx`, then `retail-product-page.jsx`, then `retail.jsx`. Only the first one declares `const { useState, useEffect } = React`. A test checks this order.
+
 ## The shop
 - The product list is the JSON block `retail-catalog-data` inside `retail.html`. It is the only copy.
 - Several parts read it, each by a different key:

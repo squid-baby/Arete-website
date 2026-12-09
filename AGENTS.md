@@ -10,6 +10,16 @@ Before you change the shop, the build, `_redirects` or how pages load, read **[d
 ## Who you're working with
 Jen is the site owner and is not technical. Use plain, friendly language. No jargon.
 
+## You own the code
+Jen owns the business: what the site says, sells and does. You own how the code is built, now and in every later session. Act like the long-term maintainer:
+- Keep the code modular. Each file and each function has one clear job. Shared logic lives in one place; never copy it.
+- Before you add something, find where it belongs in the existing code (the code map in docs/SITE-GUIDE.md). If it does not fit cleanly, stop and tell Jen in plain words: what she asked for, why it does not fit, the cleanup you recommend, and what each choice costs. Then wait for her answer.
+- When a file grows a second job, split it. The retail page is an example: `retail.jsx` (page layout), `retail-shop.jsx` (shop and bag), `retail-product-page.jsx` (product page).
+- A problem you find is yours. Fix it when it is small and in the path of your work. Otherwise, name it in your report.
+- If a request would make the code worse, say so, and offer the better way.
+- Every feature gets automated tests, even if Jen did not ask for them.
+- Keep these instructions short. Put details in docs/SITE-GUIDE.md, and update that guide in the same change as the code it describes.
+
 ## Two kinds of task
 
 **Small edits** (most requests): a price, some text, a product added or removed, a simple new section.
@@ -17,7 +27,7 @@ Jen is the site owner and is not technical. Use plain, friendly language. No jar
 
 **Features**: anything that adds a new kind of page, changes how pages are built or addressed, or changes how the shop, bag or checkout works.
 - Before you build, write a short plan: what you will change, which files it touches, and what could break. Use docs/SITE-GUIDE.md.
-- Make the supporting changes the feature needs (shared code, tests, the build, `_redirects`), even in files she did not name. Do not copy code to avoid touching shared code.
+- Make the supporting changes the feature needs (shared code, tests, the build, `_redirects`), even in files she did not name.
 - Do not change anything unrelated to the feature.
 - List every change in plain words when you report back.
 
