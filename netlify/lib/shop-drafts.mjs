@@ -90,7 +90,7 @@ export function draftQueue({ store, github, now = Date.now }) {
 
   async function stage(edit, by, catalog) {
     const entry = { id: newId(8), at: new Date(now()).toISOString(), by, summary: describeChange(edit, catalog), status: "waiting", change: edit };
-    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; });
+    await change((q) => { if (!q.changes.length) q.retryError = null; q.changes.push(entry); q.publishAfter = now() + QUIET_MS; });
     return { changeId: entry.id, summary: entry.summary, goesLiveInSeconds: QUIET_MS / 1000 };
   }
 
@@ -103,6 +103,8 @@ export function draftQueue({ store, github, now = Date.now }) {
       if (entry.status !== "waiting") throw new ShopError("That change is already on its way to the live site. Make a new change with the old value instead.", 409);
       q.changes = q.changes.filter((e) => e.id !== changeId);
       if (!q.changes.some((e) => e.status === "waiting")) q.publishAfter = null;
+      // Nothing is left to retry, so an old "could not go live" message goes too.
+      if (!q.changes.length) q.retryError = null;
       return entry.summary;
     });
     return { undone: result };

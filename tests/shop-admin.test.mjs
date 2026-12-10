@@ -198,6 +198,23 @@ test("a failed GitHub save keeps the edit and tries again", async () => {
   assert.equal((await h.admin.run("get_product", { productId: "mask" }, staff)).options[0].priceCents, 4100);
 });
 
+test("undoing the edit that could not go live clears the retry message", async () => {
+  const h = harness();
+  h.github.commit = async () => { throw new Error("GitHub is down"); };
+  const { changeId } = await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  h.tick(QUIET_MS + 1);
+  await h.drafts.publishDue();
+  await h.admin.run("undo_change", { changeId }, staff);
+  let status = await h.admin.run("publish_status", {}, staff);
+  assert.equal(status.status, "live");
+  assert.equal(status.retrying, null);
+  h.tick(3600000);
+  await h.admin.run("update_product", { productId: "mask", changes: { description: "Soft." } }, staff);
+  status = await h.admin.run("publish_status", {}, staff);
+  assert.equal(status.status, "waiting");
+  assert.equal(status.retrying, null);
+});
+
 test("edits never go to GitHub from a preview site", async () => {
   const h = harness();
   const drafts = draftQueue({ store: h.store, github: { ready: () => false } });

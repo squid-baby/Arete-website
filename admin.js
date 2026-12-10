@@ -301,7 +301,7 @@
     } catch (error) {
       d.saving = false;
       const n = $("#drafttext"); if (n) n.textContent = "Not saved. " + error.message;
-      else { toast(`The new product was not saved: ${error.message} Open “Continue the new product” to fix it.`); await refresh(); }
+      else { await refresh(); toast(`The new product was not saved: ${error.message} Open “Continue the new product” to fix it.`); }
     }
   }
   // Stock saves say which count they expect, so a newer count saved by an
