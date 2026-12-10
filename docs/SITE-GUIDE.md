@@ -21,6 +21,7 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Staff door (password) and agent door (MCP, agent key) | `netlify/lib/shop-admin-http.mjs`, `netlify/lib/shop-mcp.mjs`, sign-in in `shop-auth.mjs` |
 | Product edits: checks and shop rules / save queue / GitHub | `shop-catalog-edit.mjs` / `shop-drafts.mjs` / `shop-github.mjs` |
 | Stock math (online = Boulevard count − 1) | `netlify/lib/shop-core.mjs` |
+| Private storage (Netlify Blobs), opened fresh for every action. Never keep a store between calls: its pass expires. | `netlify/lib/shop-store.mjs` |
 | Guide for Codex and Claude | `docs/SHOP-AGENT-GUIDE.md` (the `read_me_first` tool returns it) |
 | Booking buttons on every page | `booking-notice.js` |
 | Local preview server | `scripts/preview-shop.mjs` (start) and `scripts/preview-server.mjs` (addresses, local React) |
