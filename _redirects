@@ -22,6 +22,9 @@
 # 200 rule shows it at the clean address floatarete.com/shop/<slug>.
 /shop/:slug                                  /shop/:slug.html              200
 /product-page/*                              /retail.html                  301
+# Private staff page (orders, products, stock). The old orders page moved here.
+/admin                                       /admin.html                   200
+/orders.html                                 /admin                        301
 /forum                                       /                             301
 
 

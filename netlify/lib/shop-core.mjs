@@ -16,8 +16,11 @@ export function shippingForContext(config, catalog, env) {
   const isolatedTest = env.SHOP_MODE === "test" && env.SHOP_CHECKOUT_ENABLED === "1" && ["deploy-preview", "branch-deploy", "dev"].includes(env.CONTEXT);
   return isolatedTest && catalog.shippingPolicy?.type === "flat_rate" ? { ...config, enabled: true } : config;
 }
-const availableFromCount = (onHand, held = 0, paidNotRecorded = 0) => Number.isInteger(onHand)
-  ? Math.max(0, onHand - ONLINE_STOCK_BUFFER - held - paidNotRecorded) : 0;
+// How many units of an option stay in the studio. The rule is 1. Jen can set
+// one option to 0 ("sell the last one online too"); nothing else is allowed.
+export const keepBackFor = (stock, id) => stock?.keepBack?.[id] === 0 ? 0 : ONLINE_STOCK_BUFFER;
+const availableFromCount = (onHand, held = 0, paidNotRecorded = 0, keepBack = ONLINE_STOCK_BUFFER) => Number.isInteger(onHand)
+  ? Math.max(0, onHand - keepBack - held - paidNotRecorded) : 0;
 
 const digest = (value) => createHash("sha256").update(value).digest();
 export const equalSecret = (left, right) => Boolean(left && right) && timingSafeEqual(digest(left), digest(right));
@@ -151,7 +154,8 @@ export function reviewInventory(stock, catalog, body) {
     const variant = known.get(id);
     const held = deductions.held[id] || 0;
     const paidNotRecorded = deductions.paidNotRecorded[id] || 0;
-    return { variantId: id, name: variant.product.name, option: variant.name, shopOnHand: onHand, buffer: ONLINE_STOCK_BUFFER, held, paidNotRecorded, onlineAvailable: availableFromCount(onHand, held, paidNotRecorded), needsReview: onHand === null || onHand < 0 };
+    const buffer = keepBackFor(stock, id);
+    return { variantId: id, name: variant.product.name, option: variant.name, shopOnHand: onHand, buffer, held, paidNotRecorded, onlineAvailable: availableFromCount(onHand, held, paidNotRecorded, buffer), needsReview: onHand === null || onHand < 0 };
   });
 }
 
@@ -215,7 +219,7 @@ export async function settleSession(store, catalog, session, now = Date.now()) {
       reservation.status = "released";
       const deductions = inventoryDeductions(stock);
       for (const line of reservation.lines) {
-        const maximum = availableFromCount(stock.boulevardOnHand?.[line.variantId], deductions.held[line.variantId], deductions.paidNotRecorded[line.variantId]);
+        const maximum = availableFromCount(stock.boulevardOnHand?.[line.variantId], deductions.held[line.variantId], deductions.paidNotRecorded[line.variantId], keepBackFor(stock, line.variantId));
         stock.available[line.variantId] = Math.min((stock.available[line.variantId] || 0) + line.quantity, maximum);
       }
     }
@@ -257,5 +261,74 @@ export async function initializeOpeningStock(store, catalog, ids) {
       stock.boulevardOnHand[id] = openingCount;
       stock.available[id] = availableFromCount(openingCount);
     }
+  });
+}
+
+// Online stock for every option in ids, worked out again from the Boulevard
+// count. Options with no Boulevard count stay at 0.
+export function recompute(stock, ids) {
+  const deductions = inventoryDeductions(stock);
+  for (const id of ids) stock.available[id] = availableFromCount(stock.boulevardOnHand?.[id], deductions.held[id], deductions.paidNotRecorded[id], keepBackFor(stock, id));
+}
+
+// Staff and agents set the Boulevard count of one or more options, and
+// optionally "sell the last one online too". counts: { variantId: whole number }.
+// keepBack: { variantId: 0 or 1 }. by: who sent the count (shown on the staff
+// page). expected: { variantId: count the sender saw, or null }. Unknown
+// options and bad numbers are refused.
+export async function setStockCounts(store, catalog, { counts = {}, keepBack = {}, expected = {}, by = "staff" }, now = Date.now()) {
+  const known = variantIndex(catalog);
+  const ids = [...new Set([...Object.keys(counts), ...Object.keys(keepBack)])];
+  if (!ids.length || ids.length > known.size) throw new ShopError("Give at least one product option to change.");
+  for (const id of ids) {
+    if (!known.has(id)) throw new ShopError(`Unknown product option "${id}".`, 404);
+    if (Object.hasOwn(counts, id) && (!Number.isInteger(counts[id]) || counts[id] < 0 || counts[id] > 9999)) throw new ShopError(`The Boulevard count for "${known.get(id).product.name}" must be a whole number from 0 to 9999.`);
+    if (Object.hasOwn(keepBack, id) && ![0, 1].includes(keepBack[id])) throw new ShopError("Keep back must be 0 or 1.");
+  }
+  return changeStock(store, catalog, (stock) => {
+    stock.boulevardOnHand ||= {};
+    stock.keepBack ||= {};
+    stock.countedAt ||= {};
+    stock.countedBy ||= {};
+    // expected: the count the sender last saw. If it changed since (an agent
+    // or another person saved a newer count), nothing is saved.
+    for (const [id, count] of Object.entries(expected)) {
+      const saved = stock.boulevardOnHand[id] ?? null;
+      if (saved !== count) throw new ShopError(`The Boulevard count of ${known.get(id).product.name} changed to ${saved ?? "nothing"} meanwhile. Nothing was saved. Check the new count and try again.`, 409);
+    }
+    for (const [id, count] of Object.entries(counts)) { stock.boulevardOnHand[id] = count; stock.countedAt[id] = new Date(now).toISOString(); stock.countedBy[id] = String(by).slice(0, 30); }
+    for (const [id, value] of Object.entries(keepBack)) { if (value === 0) stock.keepBack[id] = 0; else delete stock.keepBack[id]; }
+    recompute(stock, ids);
+    stock.schema = 2;
+    return ids.map((id) => ({ variantId: id, boulevardCount: stock.boulevardOnHand[id] ?? null, keepBack: keepBackFor(stock, id), online: stock.available[id] }));
+  });
+}
+
+// A paid online sale was entered in Boulevard (or, with entered=false, the
+// mark is taken back). Entering a sale lowers Boulevard's count by the same
+// amount, so the saved count goes down with it and the online count stays the
+// same. countsAfter, when given, replaces the saved count with the exact number
+// read in Boulevard. Calling it twice is harmless.
+export async function recordSaleInBoulevard(store, catalog, { sessionId, entered = true, countsAfter = {} }, now = Date.now()) {
+  if (typeof sessionId !== "string" || !/^cs_(?:test|live)_[A-Za-z0-9]+$/.test(sessionId)) throw new ShopError("Order not found.", 404);
+  const known = variantIndex(catalog);
+  for (const [id, count] of Object.entries(countsAfter)) {
+    if (!known.has(id) || !Number.isInteger(count) || count < 0 || count > 9999) throw new ShopError("Counts after the sale must be whole numbers for known product options.");
+  }
+  return changeStock(store, catalog, (stock) => {
+    const reservation = Object.values(stock.reservations).find((entry) => entry.sessionId === sessionId);
+    if (reservation?.status !== "paid") throw new ShopError("Only paid online orders can be marked as entered in Boulevard.", 409);
+    stock.boulevardOnHand ||= {};
+    const ids = reservation.lines.map((line) => line.variantId);
+    if (Boolean(reservation.boulevardRecordedAt) !== entered) {
+      for (const line of reservation.lines) {
+        const count = stock.boulevardOnHand[line.variantId];
+        if (Number.isInteger(count)) stock.boulevardOnHand[line.variantId] = Math.max(0, count + (entered ? -line.quantity : line.quantity));
+      }
+      if (entered) reservation.boulevardRecordedAt = new Date(now).toISOString(); else delete reservation.boulevardRecordedAt;
+    }
+    Object.assign(stock.boulevardOnHand, countsAfter);
+    recompute(stock, [...new Set([...ids, ...Object.keys(countsAfter)])]);
+    return { sessionId, enteredInBoulevard: Boolean(reservation.boulevardRecordedAt), lines: reservation.lines.map((line) => ({ variantId: line.variantId, boulevardCount: stock.boulevardOnHand[line.variantId] ?? null, online: stock.available[line.variantId] })) };
   });
 }

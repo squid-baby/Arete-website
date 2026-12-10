@@ -1,5 +1,7 @@
 # Private Orders and email preview
 
+> **Update, December 2026:** the orders page moved into the staff dashboard at `/admin` (see `docs/online-store/INVENTORY-DASHBOARD-HANDOFF.md`). `orders.html` and `SHOP_ORDERS_KEY` are gone. The email notes below are still true. `node scripts/preview-orders.mjs` now makes only the email previews.
+
 ## Current state
 
 Implemented locally; not pushed, merged, or published. The existing shop preview and production checkout remain unchanged. The owner requires review before publication.
