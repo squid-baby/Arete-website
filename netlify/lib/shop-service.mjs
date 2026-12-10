@@ -194,7 +194,6 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   async function handle(request, { allowCheckout = false } = {}) {
     try {
       const action = new URL(request.url).searchParams.get("action") || "catalog";
-      if (action === "orders") return await orders.handle(request);
       if (request.method === "GET" && action === "catalog") return await catalogResponse();
       if (action === "inventory") {
         if (!env.SHOP_ADMIN_KEY || env.SHOP_ADMIN_KEY.length < 32 || !equalSecret(request.headers.get("authorization"), `Bearer ${env.SHOP_ADMIN_KEY}`)) throw new ShopError("Please sign in to manage stock.", 401);

@@ -12,7 +12,7 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  included_files = ["retail.html", "shop-shipping.json", "shop-tax.json"]
+  included_files = ["retail.html", "shop-shipping.json", "shop-tax.json", "shop-archive.json", "docs/SHOP-AGENT-GUIDE.md"]
 
 # ---- Security & SEO headers -----------------------------------------------
 # Address gaps flagged in the floatarete.com SEO audit
@@ -28,6 +28,13 @@
     # CSP intentionally permissive for React+Babel CDN. Tighten when the site
     # moves to a build step that ships pre-compiled JS.
     Content-Security-Policy = "default-src 'self' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://static.joinboulevard.com https://eomail5.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https:; media-src 'self' blob: https:; frame-src https://www.joinblvd.com https://www.google.com; frame-ancestors 'self';"
+
+# The private staff page is never listed by search engines.
+[[headers]]
+  for = "/admin*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
 
 # Long cache for assets (fonts, images, CSS, they're versioned via filename).
 [[headers]]

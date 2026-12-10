@@ -1,0 +1,166 @@
+// The save queue for product edits.
+//
+// 1. An edit is checked and saved at once in private storage ("waiting").
+//    Nothing is lost if the page closes.
+// 2. Two minutes after the last edit, the scheduled job (functions/shop-publish)
+//    sends every waiting edit to GitHub in one commit ("publishing").
+// 3. Netlify rebuilds the site. When the running site shows the edit, it
+//    leaves the queue. The dashboard shows queued edits the whole time, so
+//    nobody ever sees an old value.
+// Stock counts do not use this queue: they are live at once (shop-core.mjs).
+import { ShopError } from "./shop-core.mjs";
+import { applyChange, describeChange, newId, serializeJson, writeCatalogBlock, readCatalogBlock } from "./shop-catalog-edit.mjs";
+
+export const QUIET_MS = 2 * 60 * 1000;
+const PUBLISH_TIMEOUT_MS = 20 * 60 * 1000;
+const QUEUE = "catalog/queue";
+const PHOTOS = "catalog/photos/";
+const emptyQueue = () => ({ changes: [], publishAfter: null, lastError: null });
+
+export function draftQueue({ store, github, now = Date.now }) {
+  async function read() {
+    const entry = await store.getWithMetadata(QUEUE, { type: "json", consistency: "strong" });
+    return { queue: entry?.data || emptyQueue(), etag: entry?.etag };
+  }
+  async function change(update) {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const { queue, etag } = await read();
+      const result = update(queue);
+      const written = await store.setJSON(QUEUE, queue, etag ? { onlyIfMatch: etag } : { onlyIfNew: true });
+      if (written.modified) return { queue, result };
+    }
+    throw new ShopError("The shop is busy. Please try again in a moment.", 409);
+  }
+
+  // Product data as the running site has it, plus every queued edit.
+  function withQueue(deployed, queue) {
+    let docs = deployed;
+    for (const entry of queue.changes) {
+      if (entry.status === "failed") continue;
+      try { docs = applyChange(docs, entry.change, entry.at); } catch { /* already live, or replaced by a later edit */ }
+    }
+    return docs;
+  }
+
+  // An edit that the running site already shows.
+  function isLive(entry, deployed) {
+    const { change: c } = entry;
+    if (c.kind === "create") return deployed.catalog.products.some((p) => p.id === c.product.id);
+    if (c.kind === "archive") return !deployed.catalog.products.some((p) => p.id === c.productId);
+    const base = { catalog: deployed.catalog, tax: { ...deployed.tax, products: { ...deployed.tax.products } }, archive: deployed.archive };
+    try { return JSON.stringify(applyChange(base, c, entry.at)) === JSON.stringify(base); } catch { return false; }
+  }
+
+  async function state(deployed) {
+    let { queue } = await read();
+    const done = queue.changes.filter((e) => e.status === "publishing" && (isLive(e, deployed) || now() - e.publishingSince > PUBLISH_TIMEOUT_MS));
+    if (done.length) ({ queue } = await change((q) => {
+      q.changes = q.changes.filter((e) => !(e.status === "publishing" && (isLive(e, deployed) || now() - e.publishingSince > PUBLISH_TIMEOUT_MS)));
+      if (done.some((e) => !isLive(e, deployed))) q.lastError = "An edit was sent to GitHub but did not show on the site within 20 minutes. Check the latest Netlify deploy.";
+    }));
+    const waiting = queue.changes.filter((e) => e.status === "waiting");
+    const publishing = queue.changes.filter((e) => e.status === "publishing");
+    return {
+      docs: withQueue(deployed, queue),
+      status: waiting.length ? "waiting" : publishing.length ? "publishing" : "live",
+      publishAfter: waiting.length ? queue.publishAfter : null,
+      secondsLeft: waiting.length ? Math.max(0, Math.ceil((queue.publishAfter - now()) / 1000)) : null,
+      changes: queue.changes.map(({ id, at, by, summary, status, error, change: c }) => ({ id, at, by, summary, status, productId: c.productId, ...(error ? { error } : {}) })),
+      lastError: queue.lastError,
+    };
+  }
+
+  async function stage(edit, by, catalog) {
+    const entry = { id: newId(8), at: new Date(now()).toISOString(), by, summary: describeChange(edit, catalog), status: "waiting", change: edit };
+    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; q.lastError = null; });
+    return { changeId: entry.id, summary: entry.summary, goesLiveInSeconds: QUIET_MS / 1000 };
+  }
+
+  // Takes back a waiting edit. An edit that already went to GitHub cannot be
+  // taken back here: make a new edit with the old value instead.
+  async function undo(changeId) {
+    const { result } = await change((q) => {
+      const entry = q.changes.find((e) => e.id === changeId);
+      if (!entry) throw new ShopError("That change was not found. It may already be live.", 404);
+      if (entry.status !== "waiting") throw new ShopError("That change is already on its way to the live site. Make a new change with the old value instead.", 409);
+      q.changes = q.changes.filter((e) => e.id !== changeId);
+      if (!q.changes.some((e) => e.status === "waiting")) q.publishAfter = null;
+      return entry.summary;
+    });
+    return { undone: result };
+  }
+
+  async function savePhoto(path, bytes, type) {
+    const key = PHOTOS + path.split("/").pop();
+    await store.setJSON(key, { type, base64: Buffer.from(bytes).toString("base64"), at: now() });
+    return path;
+  }
+  async function photo(file) {
+    if (!/^[a-f0-9]{16}\.(?:jpg|png|webp)$/.test(file || "")) return null;
+    const entry = await store.getWithMetadata(PHOTOS + file, { type: "json", consistency: "strong" });
+    return entry ? { type: entry.data.type, bytes: Buffer.from(entry.data.base64, "base64") } : null;
+  }
+  async function photoPaths() {
+    const paths = new Set();
+    for await (const page of store.list({ prefix: PHOTOS, paginate: true })) for (const blob of page.blobs) paths.add(`assets/shop/${blob.key.slice(PHOTOS.length)}`);
+    return paths;
+  }
+
+  // Photos that went live more than an hour ago are now on the site itself.
+  async function removeOldPhotos() {
+    const { queue } = await read();
+    const old = (queue.oldPhotos || []).filter((p) => now() - p.at > 60 * 60 * 1000);
+    if (!old.length) return;
+    for (const p of old) await store.delete(PHOTOS + p.file);
+    await change((q) => { q.oldPhotos = (q.oldPhotos || []).filter((p) => !old.some((o) => o.file === p.file)); });
+  }
+
+  // Sends waiting edits to GitHub when two quiet minutes have passed. Safe to
+  // run from several places at once: only one run can claim the edits.
+  async function publishDue({ force = false } = {}) {
+    if (!github.ready()) return { published: false, reason: "Edits go to GitHub only from the live site." };
+    await removeOldPhotos();
+    const claimed = await change((q) => {
+      const waiting = q.changes.filter((e) => e.status === "waiting");
+      if (!waiting.length || (!force && now() < q.publishAfter)) return [];
+      for (const e of waiting) { e.status = "publishing"; e.publishingSince = now(); }
+      return waiting.map((e) => e.id);
+    }).then((r) => r.result);
+    if (!claimed.length) return { published: false, reason: "Nothing is due." };
+    try {
+      const { queue } = await read();
+      const entries = queue.changes.filter((e) => claimed.includes(e.id));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { head, files } = await github.readLatest(["retail.html", "shop-tax.json", "shop-archive.json"]);
+        let docs = { catalog: readCatalogBlock(files["retail.html"]), tax: JSON.parse(files["shop-tax.json"]), archive: files["shop-archive.json"] ? JSON.parse(files["shop-archive.json"]) : { products: [] } };
+        const failed = {};
+        for (const entry of entries) {
+          try { docs = applyChange(docs, entry.change, entry.at); } catch (error) { failed[entry.id] = error.message; }
+        }
+        const used = new Set(entries.filter((e) => !failed[e.id]).flatMap((e) => JSON.stringify(e.change).match(/assets\/shop\/[a-f0-9]{16}\.(?:jpg|png|webp)/g) || []));
+        const binary = {};
+        for (const path of used) { const found = await photo(path.split("/").pop()); if (found) binary[path] = found.bytes; }
+        const message = `Shop dashboard: ${entries.filter((e) => !failed[e.id]).map((e) => `${e.summary} (${e.by})`).join("; ") || "no changes"}`;
+        const result = Object.keys(failed).length === entries.length ? { sha: null } : await github.commit({ head, message, binary, text: {
+          "retail.html": writeCatalogBlock(files["retail.html"], docs.catalog),
+          "shop-tax.json": serializeJson(docs.tax),
+          "shop-archive.json": serializeJson(docs.archive),
+        } });
+        if (result.conflict) continue;
+        // Photos stay in storage for an hour, so the staff page can show them
+        // while the site rebuilds.
+        await change((q) => {
+          for (const e of q.changes) if (claimed.includes(e.id)) { if (failed[e.id]) { e.status = "failed"; e.error = failed[e.id]; } else e.commit = result.sha; }
+          q.oldPhotos = [...(q.oldPhotos || []), ...Object.keys(binary).map((path) => ({ file: path.split("/").pop(), at: now() }))];
+        });
+        return { published: true, commit: result.sha, failed };
+      }
+      throw new ShopError("Someone else kept saving at the same time. The edits will be tried again.", 409);
+    } catch (error) {
+      await change((q) => { for (const e of q.changes) if (claimed.includes(e.id) && e.status === "publishing") { e.status = "waiting"; delete e.publishingSince; } q.publishAfter = now() + 60000; q.lastError = `Could not go live yet: ${error.message}`; });
+      return { published: false, reason: error.message };
+    }
+  }
+
+  return { state, stage, undo, savePhoto, photo, photoPaths, publishDue };
+}

@@ -66,6 +66,7 @@ If her request is unclear (for example, one name matches several products), ask 
 Never say a check passed if you did not run it.
 
 ## Shop rules
+- Stock counts, online sales, Faire orders and product edits go through the shop tools (MCP). Read **[docs/SHOP-AGENT-GUIDE.md](docs/SHOP-AGENT-GUIDE.md)** first. Online count = Boulevard count − 1. Staff use the same tools at floatarete.com/admin.
 - All Dandarah products are available for purchase in the studio only. Keep their online listings visible, but disable online checkout and shipping for every Dandarah item, including future additions.
 - Every product has its own page at `floatarete.com/shop/<slug>`. The build makes these pages by itself.
 - When you add a product, give it a `"slug"`: lowercase words joined by dashes, for example `"fresh-catch-eye-patches"`. The build stops with a clear message if a slug is missing or used twice.
