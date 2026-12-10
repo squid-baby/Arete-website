@@ -274,8 +274,9 @@ export function recompute(stock, ids) {
 // Staff and agents set the Boulevard count of one or more options, and
 // optionally "sell the last one online too". counts: { variantId: whole number }.
 // keepBack: { variantId: 0 or 1 }. by: who sent the count (shown on the staff
-// page). Unknown options and bad numbers are refused.
-export async function setStockCounts(store, catalog, { counts = {}, keepBack = {}, by = "staff" }, now = Date.now()) {
+// page). expected: { variantId: count the sender saw, or null }. Unknown
+// options and bad numbers are refused.
+export async function setStockCounts(store, catalog, { counts = {}, keepBack = {}, expected = {}, by = "staff" }, now = Date.now()) {
   const known = variantIndex(catalog);
   const ids = [...new Set([...Object.keys(counts), ...Object.keys(keepBack)])];
   if (!ids.length || ids.length > known.size) throw new ShopError("Give at least one product option to change.");
@@ -289,6 +290,12 @@ export async function setStockCounts(store, catalog, { counts = {}, keepBack = {
     stock.keepBack ||= {};
     stock.countedAt ||= {};
     stock.countedBy ||= {};
+    // expected: the count the sender last saw. If it changed since (an agent
+    // or another person saved a newer count), nothing is saved.
+    for (const [id, count] of Object.entries(expected)) {
+      const saved = stock.boulevardOnHand[id] ?? null;
+      if (saved !== count) throw new ShopError(`The Boulevard count of ${known.get(id).product.name} changed to ${saved ?? "nothing"} meanwhile. Nothing was saved. Check the new count and try again.`, 409);
+    }
     for (const [id, count] of Object.entries(counts)) { stock.boulevardOnHand[id] = count; stock.countedAt[id] = new Date(now).toISOString(); stock.countedBy[id] = String(by).slice(0, 30); }
     for (const [id, value] of Object.entries(keepBack)) { if (value === 0) stock.keepBack[id] = 0; else delete stock.keepBack[id]; }
     recompute(stock, ids);

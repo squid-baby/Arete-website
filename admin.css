@@ -2,7 +2,7 @@
    state, amber for "waiting". Fonts: LeJour (headings), Glacial (text). */
 @font-face{font-display:swap;font-family:LeJour;src:url(/assets/fonts/LeJourSerif.otf) format("opentype")}
 @font-face{font-display:swap;font-family:Glacial;src:url(/assets/fonts/GlacialIndifference-Regular.otf) format("opentype")}
-:root{color-scheme:light dark;--bg:light-dark(#FAF9F7,#0b1633);--paper:light-dark(#fff,#13214a);--ink:light-dark(#0d1b3e,#ece6f6);--mute:light-dark(#555d72,#b9b4cc);--line:light-dark(#e3e0ea,#2a3a66);--lilac:light-dark(#6c5a7c,#c4a8e0);--soft:light-dark(#efe9f7,#22305c);--amber:light-dark(#8a5200,#ffc46b);--amberbg:light-dark(#fff3df,#3a2c12);--bad:light-dark(#b3261e,#ff9a92);--ok:light-dark(#1f6b4a,#8fe0b8)}
+:root{color-scheme:light dark;--bg:light-dark(#FAF9F7,#0b1633);--paper:light-dark(#fff,#13214a);--ink:light-dark(#0d1b3e,#ece6f6);--mute:light-dark(#555d72,#b9b4cc);--line:light-dark(#e3e0ea,#2a3a66);--lilac:light-dark(#6c5a7c,#c4a8e0);--soft:light-dark(#efe9f7,#22305c);--amber:light-dark(#8a5200,#ffc46b);--amberbg:light-dark(#fff3df,#3a2c12);--bad:light-dark(#b3261e,#ff9a92);--field:light-dark(#8b8599,#6f7fae);--ok:light-dark(#1f6b4a,#8fe0b8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -136,3 +136,40 @@ details p{margin:4px 0;font-size:14px;color:var(--mute)}
 .addopt{border:1px dashed var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
 .busy{opacity:.6;pointer-events:none}
 .login .err{color:var(--bad);font-size:14px;margin:0}
+
+/* Review fixes: focus, dialog, feedback, tap targets */
+.seg button:focus-visible,.prow:focus-visible,.step :focus-visible{outline-offset:-3px}
+.up:focus-within{outline:2px solid var(--lilac);outline-offset:2px}
+.scrim{position:fixed;inset:0;background:rgb(13 27 62/.25);z-index:9}
+.save{min-height:44px}
+.save .undo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.on b,.ehead h2{font-family:Glacial,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ehead h2{font-size:22px;letter-spacing:0}
+.thumb.big{width:64px;height:64px;border-radius:6px;display:block}
+input[type=search],.in,select,textarea,.step{border-color:var(--field)}
+.pill:hover,.close:hover,.step button:hover,.seg button:not([aria-pressed=true]):hover{background:var(--soft)}
+.btn:hover{filter:brightness(1.15)}
+.btn:active,.pill:active,.step button:active,.close:active{transform:translateY(1px)}
+.btn:disabled{opacity:.6;cursor:progress}
+.lnk,.pill,.seg button{min-height:44px}
+.step button{width:44px}
+details summary{min-height:44px;display:flex;align-items:center}
+.sw input{width:22px;height:22px}
+#pq{flex:1 1 200px;width:auto}
+.head .tools{flex:1 1 auto;justify-content:flex-end}
+.act .err{color:var(--bad);font-size:14px}
+.act.bad .in{border-color:var(--bad)}
+.items small.sku{display:block;color:var(--mute);font-size:13px}
+.enter{background:var(--amberbg);border-radius:12px;padding:14px 16px;margin:0 0 16px;display:grid;gap:4px}
+.enter h2{font-size:24px}
+.enterhead{display:grid;gap:2px;margin-bottom:6px}
+.enter .note{color:var(--ink)}
+.enterrow{align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}
+.enterrow input{margin-top:2px;flex:none}
+.enterrow small{display:block;color:var(--mute);font-size:14px}
+.toast{display:flex;align-items:center;gap:12px}
+.toast .lnk{color:var(--bg);min-height:32px}
+body:has(.edit) .toast{left:auto;right:20px;transform:none;max-width:520px}
+@media(max-width:600px){.toast{white-space:normal;text-align:center;border-radius:14px;left:16px;right:16px;transform:none;max-width:none;justify-content:center}body:has(.edit) .toast{left:16px;right:16px}.ehead{padding:10px 16px}.ehead h2{font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:fade .2s ease-out}@keyframes fade{from{opacity:0;transform:translateY(4px)}}}
+@media(max-width:600px){.bar>.save{justify-content:flex-start}.bar>.save .undo{margin-left:auto}}

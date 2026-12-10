@@ -98,16 +98,17 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
   }
   const stockInput = (docs, items) => {
     if (!Array.isArray(items) || !items.length || items.length > 200) throw new ShopError("Send items: a list of 1 to 200 options, each with sku (or optionId) and boulevardCount and/or sellLastUnit.");
-    const counts = {}, keepBack = {}, names = [];
+    const counts = {}, keepBack = {}, expected = {}, names = [];
     for (const item of items) {
       const { p, v } = findOption(docs, item || {});
       if (p.purchaseMode === "studio_only" && item.sellLastUnit) throw new ShopError(`${p.name} is studio only and is never sold online.`);
       if (item.boulevardCount !== undefined) counts[v.id] = item.boulevardCount;
+      if (item.expectedCount !== undefined) expected[v.id] = item.expectedCount;
       if (item.sellLastUnit !== undefined) { if (typeof item.sellLastUnit !== "boolean") throw new ShopError("sellLastUnit must be true or false."); keepBack[v.id] = item.sellLastUnit ? 0 : 1; }
       if (item.boulevardCount === undefined && item.sellLastUnit === undefined) throw new ShopError(`Say what to change for ${p.name}: boulevardCount, sellLastUnit, or both.`);
       names.push(`${p.name}${p.variants.length > 1 ? ` (${v.name})` : ""}`);
     }
-    return { counts, keepBack, names };
+    return { counts, keepBack, expected, names };
   };
 
   const option = { type: "object", properties: { sku: { type: "string", description: "The SKU, as in Boulevard and Faire. Preferred way to name an option." }, optionId: { type: "string", description: "The option ID from list_products. Use when the option has no SKU." } } };
@@ -134,7 +135,7 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
         return productView(state, product);
       } },
     { name: "upload_photo", title: "Upload a product photo",
-      description: "Uploads one product photo (JPEG, PNG or WebP, up to 3 MB). Send the file as base64 text. Returns image: a path like assets/shop/1a2b3c4d5e6f7a8b.jpg. Use that path in create_product or update_product. Square photos about 1200 x 1200 pixels look best.",
+      description: "Uploads one product photo (JPEG, PNG or WebP, up to 3 MB). Send the file as base64 text: on a Mac or Linux, `base64 -w0 photo.jpg` (Mac: `base64 -i photo.jpg`) prints it. Over 3 MB: make it smaller first (for example `sips -Z 1600 photo.jpg` on a Mac). Returns image: a path like assets/shop/1a2b3c4d5e6f7a8b.jpg. Use that path in create_product or update_product. Square photos about 1200 x 1200 pixels look best.",
       inputSchema: { type: "object", required: ["base64"], properties: { base64: { type: "string", description: "The photo file, base64 encoded, with no data: prefix." } } },
       run: async ({ base64 } = {}) => {
         if (typeof base64 !== "string" || base64.length > Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 8) throw new ShopError("Send a photo of 3 MB or less, as base64 text.");
@@ -146,7 +147,7 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
         return { image: path, imageUrl: `/.netlify/functions/shop-admin?photo=${path.split("/").pop()}`, next: "Use this image path in create_product or update_product." };
       } },
     { name: "create_product", title: "Add a product",
-      description: `Adds a new product to the online shop. It goes live about 3 minutes later (2 quiet minutes, then a 1-minute rebuild). First check with list_products that it is not already there: a new color or size of an existing product is a new option on that product (use update_product with addOptions), not a new product. Prices are in cents (1250 = $12.50). Upload each photo first with upload_photo. Category is one of: ${CATEGORIES.join(", ")}. Pantry (food) needs foodTaxType. After this, send its Boulevard count with set_stock. Use preview: true to check without saving.`,
+      description: `Adds a new product to the online shop. It goes live about 3 minutes later (2 quiet minutes, then a 1-minute rebuild). First check with list_products that it is not already there: a new color or size of an existing product is a new option on that product (use update_product with addOptions), not a new product. Prices are in cents (1250 = $12.50). Upload each photo first with upload_photo. Category is one of: ${CATEGORIES.join(", ")}. Pantry (food) needs foodTaxType. The web address is made from the name and is locked once live, so get the name right first. Use the retail price; ask Jen if you do not know it. After this, send its Boulevard count with set_stock. Use preview: true to check without saving. Then tell Jen what you added.`,
       inputSchema: { type: "object", required: ["name", "brand", "category", "options"], properties: {
         name: { type: "string" }, brand: { type: "string" }, category: { type: "string", enum: CATEGORIES }, description: { type: "string" },
         foodTaxType: { type: "string", enum: Object.keys(FOOD_TAX_TYPES), description: Object.entries(FOOD_TAX_TYPES).map(([k, v]) => `${k}: ${v}`).join("; ") },
@@ -154,7 +155,7 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
         preview: { type: "boolean" } } },
       run: (input, who) => editProduct(prepareCreate, input || {}, who, "create_product") },
     { name: "update_product", title: "Change a product",
-      description: "Changes a product: name, brand, description, category, price (priceCents = same price for every option), option names, option prices, option photos, empty SKUs, or new options (addOptions). Locked: IDs, the web address, SKUs that are set, and the shop rules (studio only, pickup only, ground shipping only). Goes live about 3 minutes later. Example: { \"productId\": \"7250d9f2b9ff\", \"changes\": { \"priceCents\": 4000 } }. Use preview: true to check without saving.",
+      description: "Changes a product: name, brand, description, category, price (priceCents = same price for every option), option names, option prices, option photos, empty SKUs, or new options (addOptions). Locked: IDs, the web address, SKUs that are set, and the shop rules (studio only, pickup only, ground shipping only). Goes live about 3 minutes later. ASK JEN BEFORE YOU CHANGE A PRICE. Example: { \"productId\": \"7250d9f2b9ff\", \"changes\": { \"priceCents\": 4000 } }. Use preview: true to check without saving. Then tell Jen: product, old value → new value.",
       inputSchema: { type: "object", required: ["productId", "changes"], properties: { productId: { type: "string" }, preview: { type: "boolean" }, changes: { type: "object", properties: {
         name: { type: "string" }, brand: { type: "string" }, description: { type: "string" }, category: { type: "string", enum: CATEGORIES }, priceCents: { type: "integer" }, foodTaxType: { type: "string", enum: Object.keys(FOOD_TAX_TYPES) },
         options: { type: "array", items: { type: "object", required: ["optionId"], properties: { optionId: { type: "string" }, name: { type: "string" }, priceCents: { type: "integer" }, image: { type: "string" }, sku: { type: "string" } } } },
@@ -172,11 +173,11 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
       description: "Shows product changes that are waiting (with seconds until they go to the live site), publishing (the site is rebuilding, about 1 minute), or failed. Stock changes are not listed here: they are live at once.",
       inputSchema: { type: "object", properties: {} }, run: async () => publishView((await current()).queue) },
     { name: "set_stock", title: "Set Boulevard counts",
-      description: "Saves the Boulevard count of one or more product options, and/or sellLastUnit. Live at once. The online count is the Boulevard count minus 1 (we keep 1 in the studio), unless sellLastUnit is true (Jen's choice only). Name each option by sku (preferred) or optionId. Example: { \"items\": [{ \"sku\": \"NPSM-FAWN\", \"boulevardCount\": 3 }] }. Do NOT use this right after entering an online sale in Boulevard: use mark_sale_entered_in_boulevard for that.",
-      inputSchema: { type: "object", required: ["items"], properties: { preview: { type: "boolean" }, items: { type: "array", items: { ...option, properties: { ...option.properties, boulevardCount: { type: "integer", minimum: 0 }, sellLastUnit: { type: "boolean" } } } } } },
+      description: "Saves the Boulevard count of one or more product options, and/or sellLastUnit. Live at once. The online count is the Boulevard count minus 1 (we keep 1 in the studio), unless sellLastUnit is true (Jen's choice only). Name each option by sku (preferred) or optionId. Example: { \"items\": [{ \"sku\": \"NPSM-FAWN\", \"boulevardCount\": 3 }] }. The answer's online count can be lower than count minus 1 when an item is in a checkout or a paid online sale is not yet entered in Boulevard (see get_product: inCheckoutNow, paidNotInBoulevard). Do NOT use this right after entering an online sale in Boulevard: use mark_sale_entered_in_boulevard for that.",
+      inputSchema: { type: "object", required: ["items"], properties: { preview: { type: "boolean" }, items: { type: "array", items: { ...option, properties: { ...option.properties, boulevardCount: { type: "integer", minimum: 0 }, sellLastUnit: { type: "boolean" }, expectedCount: { type: ["integer", "null"], description: "Optional. The count you saw before. If the saved count is different now, nothing is saved." } } } } } },
       run: async ({ items, preview } = {}, who) => {
         const state = await current();
-        const { counts, keepBack, names } = stockInput(state.docs, items);
+        const { counts, keepBack, expected, names } = stockInput(state.docs, items);
         if (preview) {
           const stock = structuredClone(state.stock); stock.boulevardOnHand ||= {}; stock.keepBack ||= {};
           Object.assign(stock.boulevardOnHand, counts);
@@ -184,7 +185,7 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
           const d = inventoryDeductions(stock);
           return { preview: true, nothingWasSaved: true, items: [...new Set([...Object.keys(counts), ...Object.keys(keepBack)])].map((id) => ({ optionId: id, boulevardCount: stock.boulevardOnHand[id] ?? null, online: Number.isInteger(stock.boulevardOnHand[id]) ? Math.max(0, stock.boulevardOnHand[id] - keepBackFor(stock, id) - (d.held[id] || 0) - (d.paidNotRecorded[id] || 0)) : 0 })) };
         }
-        const result = await setStockCounts(store, state.docs.catalog, { counts, keepBack, by: who.name }, now());
+        const result = await setStockCounts(store, state.docs.catalog, { counts, keepBack, expected, by: who.name }, now());
         await log(who, "set_stock", `Stock: ${names.join(", ")}`);
         return { saved: true, liveNow: true, items: result.result };
       } },

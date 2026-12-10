@@ -76,11 +76,17 @@ Do these steps for each line of the Faire order.
    - **A product that is not in the shop** → call `upload_photo` with its
      photo. Then call `create_product`. Then go to step 4.
    - **Not sure** → stop and ask Jen. Do not guess.
-4. Enter the stock in Boulevard (computer use). Read the new Boulevard count on
-   the screen.
+4. Only if staff asked you to enter the stock in Boulevard: enter it
+   (computer use). Read the new Boulevard count on the screen. If they did not
+   ask, ask them for the Boulevard count instead. Do not change Boulevard.
 5. Call `set_stock` with that count:
    `{ "items": [{ "sku": "NPSM-FAWN", "boulevardCount": 3 }] }`
-6. Check the answer: `online` must be the count minus 1.
+6. Check the answer: `online` is normally the count minus 1. If it is lower,
+   call `get_product` and read `inCheckoutNow` (someone is paying now) and
+   `paidNotInBoulevard` (an online sale still to enter in Boulevard). That is
+   normal.
+7. Tell Jen what you did: each product, the old count → the new count, and any
+   product you added.
 
 Rules for new products:
 - All **Dandarah** products are studio only. They are never sold online. The
@@ -104,8 +110,13 @@ Rules for new products:
    - **Do not** call `set_stock` for this. `mark_sale_entered_in_boulevard`
      already lowers the saved count. Doing both counts the sale twice.
 4. Calling it twice for the same sale is harmless.
+5. Tell Jen which sales you entered.
 
 ### C. Change a price, name, description or photo
+
+Photos: get the base64 text with `base64 -w0 photo.jpg` (Linux) or
+`base64 -i photo.jpg` (Mac). Send it to `upload_photo`. Use the `image` path it
+returns in `update_product` → `options: [{ "optionId": "...", "image": "..." }]`.
 
 1. Find the product: `list_products` or `get_product`.
 2. Call `update_product`:
@@ -114,6 +125,7 @@ Rules for new products:
    `publish_status` to see when.
 4. Made a mistake? Call `undo_change` with the `changeId` while it is still
    waiting.
+5. Tell Jen: the product, the old value → the new value.
 
 Ask Jen before you change a price. Never change a web address, an ID or a SKU
 that is already set. The tools refuse.

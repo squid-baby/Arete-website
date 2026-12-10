@@ -174,6 +174,9 @@ export function prepareUpdate(docs, input, knownImages) {
       return result;
     });
   }
+  // A SKU may be used once, also within one edit.
+  const newSkus = [...(clean.options || []).map((o) => o.sku), ...((changes.addOptions || []).map((o) => typeof o?.sku === "string" ? o.sku.trim() : ""))].filter(Boolean);
+  if (new Set(newSkus).size !== newSkus.length) throw new ShopError("The same SKU is used twice in this change.");
   if (changes.addOptions !== undefined) {
     if (!Array.isArray(changes.addOptions) || !changes.addOptions.length || current.variants.length + changes.addOptions.length > 12) throw new ShopError("addOptions must list 1 or more new options, up to 12 options in total.");
     const taken = allIds(docs);
@@ -223,8 +226,11 @@ export function applyChange(docs, change, at = new Date().toISOString()) {
   }
   for (const option of c.addOptions || []) if (!product.variants.some((v) => v.id === option.id)) product.variants.push(structuredClone(option));
   if (c.foodTaxType) next.tax.products[product.id] = { code: c.foodTaxType, verified: true, product: product.name };
-  if (product.priceRangeCents) {
-    const prices = product.variants.map((v) => v.priceCents);
+  // Shop rules can only be added by an edit, never removed: a product that
+  // becomes Dandarah becomes studio only.
+  Object.assign(product, shopRules(product));
+  const prices = product.variants.map((v) => v.priceCents);
+  if (product.priceRangeCents && prices.every(Number.isInteger)) {
     product.priceRangeCents = [Math.min(...prices), Math.max(...prices)];
   }
   return next;

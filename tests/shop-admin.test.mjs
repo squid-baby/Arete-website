@@ -312,3 +312,64 @@ test("GitHub saves are one commit on main, refuse to overwrite a newer commit, a
   refStatus = 401;
   await assert.rejects(github.commit({ head: "head1", text: { "retail.html": "new" }, message: "x" }), /SHOP_GITHUB_TOKEN/);
 });
+
+// ---------- Fixes from the first review ----------
+test("two edits to one field in one commit count as live, and the dashboard shows the newest", async () => {
+  const h = harness();
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4500 } }, staff);
+  h.tick(QUIET_MS + 1);
+  await h.drafts.publishDue();
+  h.rebuild();
+  assert.equal((await h.admin.run("publish_status", {}, staff)).status, "live");
+  assert.equal((await h.admin.run("get_product", { productId: "mask" }, staff)).options[0].priceCents, 4500);
+});
+
+test("an edit that no longer fits the website is reported, not shown as live", async () => {
+  const h = harness();
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  // Someone removes the product by hand meanwhile.
+  const c = catalog(); c.products = c.products.filter((p) => p.id !== "mask");
+  h.github.files["retail.html"] = page(c);
+  h.tick(QUIET_MS + 1);
+  await h.drafts.publishDue();
+  const status = await h.admin.run("publish_status", {}, staff);
+  assert.match(status.problem, /Not saved to the website: Changed Sleep Mask: price to \$41\.00/);
+  assert.equal(status.publishingChanges.length + status.waitingChanges.length, 0);
+});
+
+test("a publish run that stopped before its commit puts the edits back in the queue", async () => {
+  const h = harness();
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  h.tick(QUIET_MS + 1);
+  h.github.readLatest = () => new Promise(() => {}); // never answers, like a stopped run
+  h.drafts.publishDue();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal((await h.admin.run("publish_status", {}, staff)).status, "publishing");
+  h.tick(6 * 60 * 1000);
+  assert.equal((await h.admin.run("publish_status", {}, staff)).status, "waiting");
+});
+
+test("a stock count is not saved over a newer count", async () => {
+  const h = harness();
+  await h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 4 }] }, staff);
+  await h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 10 }] }, codex);
+  await assert.rejects(h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 5, expectedCount: 4 }] }, staff), /changed to 10 meanwhile/);
+  assert.equal(h.store.read("inventory").boulevardOnHand["mask-fawn"], 10);
+  assert.ok((await h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 11, expectedCount: 10 }] }, staff)).saved);
+  assert.ok((await h.admin.run("set_stock", { items: [{ sku: "NPSM-BLUE-NONE", boulevardCount: 1 }] }, staff).catch((e) => e)).message);
+  assert.ok((await h.admin.run("set_stock", { items: [{ optionId: "mask-blue", boulevardCount: 1, expectedCount: null }] }, staff)).saved);
+});
+
+test("edits keep shop rules, price ranges and unique SKUs", async () => {
+  const h = harness();
+  const { image } = await h.admin.run("upload_photo", { base64: JPEG }, staff);
+  await assert.rejects(h.admin.run("update_product", { productId: "mask", changes: { addOptions: [{ name: "Red", sku: "DUP-1", image }, { name: "Green", sku: "DUP-1", image }] } }, staff), /same SKU is used twice/);
+  await assert.rejects(h.admin.run("update_product", { productId: "mask", changes: { options: [{ optionId: "mask-blue", sku: "DUP-2" }], addOptions: [{ name: "Red", sku: "DUP-2", image }] } }, staff), /same SKU is used twice/);
+  const preview = await h.admin.run("update_product", { productId: "mask", changes: { brand: "Dandarah" }, preview: true }, staff);
+  assert.equal(preview.product.shopRule, "Studio only: not sold online");
+  // A product with a price range but no option price keeps its range.
+  const { applyChange } = await import("../netlify/lib/shop-catalog-edit.mjs");
+  const docs = { catalog: { products: [{ id: "orn", slug: "orn", brand: "Dandarah", name: "Ornaments", category: "Home & gifts", priceRangeCents: [2500, 4400], variants: [{ id: "orn-1", name: "Assorted", sku: "", image: IMG, priceCents: null }] }] }, tax: { products: {} }, archive: { products: [] } };
+  assert.deepEqual(applyChange(docs, { kind: "update", productId: "orn", changes: { description: "Glass." } }).catalog.products[0].priceRangeCents, [2500, 4400]);
+});

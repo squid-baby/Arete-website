@@ -36,27 +36,39 @@ export function draftQueue({ store, github, now = Date.now }) {
   function withQueue(deployed, queue) {
     let docs = deployed;
     for (const entry of queue.changes) {
-      if (entry.status === "failed") continue;
       try { docs = applyChange(docs, entry.change, entry.at); } catch { /* already live, or replaced by a later edit */ }
     }
     return docs;
   }
 
-  // An edit that the running site already shows.
-  function isLive(entry, deployed) {
-    const { change: c } = entry;
-    if (c.kind === "create") return deployed.catalog.products.some((p) => p.id === c.product.id);
-    if (c.kind === "archive") return !deployed.catalog.products.some((p) => p.id === c.productId);
-    const base = { catalog: deployed.catalog, tax: { ...deployed.tax, products: { ...deployed.tax.products } }, archive: deployed.archive };
-    try { return JSON.stringify(applyChange(base, c, entry.at)) === JSON.stringify(base); } catch { return false; }
+  // A sent batch (one commit) is live when the running site already shows
+  // every edit in it. Checked as a batch, because a later edit in the same
+  // commit can replace an earlier one (price 40, then 45).
+  function batchLive(entries, deployed) {
+    let docs = { catalog: deployed.catalog, tax: deployed.tax, archive: deployed.archive };
+    try {
+      for (const { change: c, at } of entries) {
+        if (c.kind === "archive" && !docs.catalog.products.some((p) => p.id === c.productId)) continue;
+        docs = applyChange(docs, c, at);
+      }
+    } catch { return false; }
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return same(docs.catalog, deployed.catalog) && same(docs.tax.products || {}, deployed.tax.products || {}) && same(docs.archive, deployed.archive);
   }
+  const STUCK_MS = 5 * 60 * 1000;
 
   async function state(deployed) {
     let { queue } = await read();
-    const done = queue.changes.filter((e) => e.status === "publishing" && (isLive(e, deployed) || now() - e.publishingSince > PUBLISH_TIMEOUT_MS));
-    if (done.length) ({ queue } = await change((q) => {
-      q.changes = q.changes.filter((e) => !(e.status === "publishing" && (isLive(e, deployed) || now() - e.publishingSince > PUBLISH_TIMEOUT_MS)));
-      if (done.some((e) => !isLive(e, deployed))) q.lastError = "An edit was sent to GitHub but did not show on the site within 20 minutes. Check the latest Netlify deploy.";
+    const sent = new Map();
+    for (const e of queue.changes) if (e.status === "publishing" && e.commit) sent.set(e.commit, [...(sent.get(e.commit) || []), e]);
+    const live = [...sent].filter(([, entries]) => batchLive(entries, deployed)).map(([sha]) => sha);
+    const late = [...sent].filter(([sha, entries]) => !live.includes(sha) && now() - entries[0].publishingSince > PUBLISH_TIMEOUT_MS).map(([sha]) => sha);
+    // A publish run that stopped before its commit: its edits wait again.
+    const isStuck = (e) => e.status === "publishing" && !e.commit && now() - e.publishingSince > STUCK_MS;
+    if (live.length || late.length || queue.changes.some(isStuck)) ({ queue } = await change((q) => {
+      q.changes = q.changes.filter((e) => !(e.commit && (live.includes(e.commit) || late.includes(e.commit))));
+      for (const e of q.changes) if (isStuck(e)) { e.status = "waiting"; delete e.publishingSince; q.publishAfter = now(); }
+      if (late.length) q.lastError = "An edit was sent to the website but did not show within 20 minutes. Check the latest Netlify deploy.";
     }));
     const waiting = queue.changes.filter((e) => e.status === "waiting");
     const publishing = queue.changes.filter((e) => e.status === "publishing");
@@ -65,7 +77,7 @@ export function draftQueue({ store, github, now = Date.now }) {
       status: waiting.length ? "waiting" : publishing.length ? "publishing" : "live",
       publishAfter: waiting.length ? queue.publishAfter : null,
       secondsLeft: waiting.length ? Math.max(0, Math.ceil((queue.publishAfter - now()) / 1000)) : null,
-      changes: queue.changes.map(({ id, at, by, summary, status, error, change: c }) => ({ id, at, by, summary, status, productId: c.productId, ...(error ? { error } : {}) })),
+      changes: queue.changes.map(({ id, at, by, summary, status, change: c }) => ({ id, at, by, summary, status, productId: c.productId })),
       lastError: queue.lastError,
     };
   }
@@ -141,7 +153,7 @@ export function draftQueue({ store, github, now = Date.now }) {
         const binary = {};
         for (const path of used) { const found = await photo(path.split("/").pop()); if (found) binary[path] = found.bytes; }
         const message = `Shop dashboard: ${entries.filter((e) => !failed[e.id]).map((e) => `${e.summary} (${e.by})`).join("; ") || "no changes"}`;
-        const result = Object.keys(failed).length === entries.length ? { sha: null } : await github.commit({ head, message, binary, text: {
+        const result = Object.keys(failed).length === entries.length ? { sha: "none" } : await github.commit({ head, message, binary, text: {
           "retail.html": writeCatalogBlock(files["retail.html"], docs.catalog),
           "shop-tax.json": serializeJson(docs.tax),
           "shop-archive.json": serializeJson(docs.archive),
@@ -149,8 +161,13 @@ export function draftQueue({ store, github, now = Date.now }) {
         if (result.conflict) continue;
         // Photos stay in storage for an hour, so the staff page can show them
         // while the site rebuilds.
+        // An edit that no longer fits the newest files (for example, its
+        // product was removed by hand) is dropped and reported.
         await change((q) => {
-          for (const e of q.changes) if (claimed.includes(e.id)) { if (failed[e.id]) { e.status = "failed"; e.error = failed[e.id]; } else e.commit = result.sha; }
+          const dropped = q.changes.filter((e) => failed[e.id]);
+          q.changes = q.changes.filter((e) => !failed[e.id]);
+          for (const e of q.changes) if (claimed.includes(e.id)) e.commit = result.sha;
+          q.lastError = dropped.length ? `Not saved to the website: ${dropped.map((e) => `${e.summary} (${failed[e.id]})`).join("; ")}. Please make that change again.` : null;
           q.oldPhotos = [...(q.oldPhotos || []), ...Object.keys(binary).map((path) => ({ file: path.split("/").pop(), at: now() }))];
         });
         return { published: true, commit: result.sha, failed };
