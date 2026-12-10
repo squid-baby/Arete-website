@@ -103,7 +103,10 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
       const { p, v } = findOption(docs, item || {});
       if (p.purchaseMode === "studio_only" && item.sellLastUnit) throw new ShopError(`${p.name} is studio only and is never sold online.`);
       if (item.boulevardCount !== undefined) counts[v.id] = item.boulevardCount;
-      if (item.expectedCount !== undefined) expected[v.id] = item.expectedCount;
+      if (item.expectedCount !== undefined) {
+        if (item.expectedCount !== null && !Number.isInteger(item.expectedCount)) throw new ShopError("expectedCount must be a whole number, or null for an option with no count yet.");
+        expected[v.id] = item.expectedCount;
+      }
       if (item.sellLastUnit !== undefined) { if (typeof item.sellLastUnit !== "boolean") throw new ShopError("sellLastUnit must be true or false."); keepBack[v.id] = item.sellLastUnit ? 0 : 1; }
       if (item.boulevardCount === undefined && item.sellLastUnit === undefined) throw new ShopError(`Say what to change for ${p.name}: boulevardCount, sellLastUnit, or both.`);
       names.push(`${p.name}${p.variants.length > 1 ? ` (${v.name})` : ""}`);
@@ -235,6 +238,9 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
         return { changes: (await Promise.all(recent.map((key) => store.getWithMetadata(key, { type: "json" })))).filter(Boolean).map((e) => e.data) };
       } },
     // Staff page only.
+    { name: "clear_publish_problem", title: "Hide the publish problem", staffOnly: true,
+      description: "Hides the message about a product change that did not go live, after staff read it.",
+      inputSchema: { type: "object", properties: {} }, run: async () => drafts.clearProblem() },
     { name: "dashboard", title: "Everything the staff page shows", readOnly: true, staffOnly: true,
       description: "Products, orders and the save status in one call, for the staff page.",
       inputSchema: { type: "object", properties: {} },

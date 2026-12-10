@@ -46,9 +46,12 @@ export function draftQueue({ store, github, now = Date.now }) {
   // commit can replace an earlier one (price 40, then 45).
   function batchLive(entries, deployed) {
     let docs = { catalog: deployed.catalog, tax: deployed.tax, archive: deployed.archive };
+    // A product the site already shows as taken out: its edits in this batch
+    // (made before it was taken out) need no check.
+    const gone = new Set(deployed.archive.products.map((p) => p.id).filter((id) => !deployed.catalog.products.some((p) => p.id === id)));
     try {
       for (const { change: c, at } of entries) {
-        if (c.kind === "archive" && !docs.catalog.products.some((p) => p.id === c.productId)) continue;
+        if (gone.has(c.productId)) continue;
         docs = applyChange(docs, c, at);
       }
     } catch { return false; }
@@ -84,7 +87,7 @@ export function draftQueue({ store, github, now = Date.now }) {
 
   async function stage(edit, by, catalog) {
     const entry = { id: newId(8), at: new Date(now()).toISOString(), by, summary: describeChange(edit, catalog), status: "waiting", change: edit };
-    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; q.lastError = null; });
+    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; if (q.lastError?.startsWith("Could not go live yet")) q.lastError = null; });
     return { changeId: entry.id, summary: entry.summary, goesLiveInSeconds: QUIET_MS / 1000 };
   }
 
@@ -167,7 +170,9 @@ export function draftQueue({ store, github, now = Date.now }) {
           const dropped = q.changes.filter((e) => failed[e.id]);
           q.changes = q.changes.filter((e) => !failed[e.id]);
           for (const e of q.changes) if (claimed.includes(e.id)) e.commit = result.sha;
-          q.lastError = dropped.length ? `Not saved to the website: ${dropped.map((e) => `${e.summary} (${failed[e.id]})`).join("; ")}. Please make that change again.` : null;
+          // Reports stay until staff hide them (clear_publish_problem).
+          if (dropped.length) q.lastError = `Not saved to the website: ${dropped.map((e) => `${e.summary} (${failed[e.id]})`).join("; ")}. Please make that change again.`;
+          else if (q.lastError?.startsWith("Could not go live yet")) q.lastError = null;
           q.oldPhotos = [...(q.oldPhotos || []), ...Object.keys(binary).map((path) => ({ file: path.split("/").pop(), at: now() }))];
         });
         return { published: true, commit: result.sha, failed };
@@ -179,5 +184,7 @@ export function draftQueue({ store, github, now = Date.now }) {
     }
   }
 
-  return { state, stage, undo, savePhoto, photo, photoPaths, publishDue };
+  async function clearProblem() { await change((q) => { q.lastError = null; }); return { cleared: true }; }
+
+  return { state, stage, undo, savePhoto, photo, photoPaths, publishDue, clearProblem };
 }

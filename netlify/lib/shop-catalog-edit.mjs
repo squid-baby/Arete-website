@@ -175,7 +175,7 @@ export function prepareUpdate(docs, input, knownImages) {
     });
   }
   // A SKU may be used once, also within one edit.
-  const newSkus = [...(clean.options || []).map((o) => o.sku), ...((changes.addOptions || []).map((o) => typeof o?.sku === "string" ? o.sku.trim() : ""))].filter(Boolean);
+  const newSkus = [...(clean.options || []).map((o) => o.sku), ...((Array.isArray(changes.addOptions) ? changes.addOptions : []).map((o) => typeof o?.sku === "string" ? o.sku.trim() : ""))].filter(Boolean);
   if (new Set(newSkus).size !== newSkus.length) throw new ShopError("The same SKU is used twice in this change.");
   if (changes.addOptions !== undefined) {
     if (!Array.isArray(changes.addOptions) || !changes.addOptions.length || current.variants.length + changes.addOptions.length > 12) throw new ShopError("addOptions must list 1 or more new options, up to 12 options in total.");

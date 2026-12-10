@@ -41,7 +41,11 @@
   async function refresh() {
     try { await load(); } catch (error) { return toast(error.message); }
     const a = document.activeElement;
-    if (a && a.id !== "pq" && a.matches("textarea, select, input:not([type=checkbox]):not([type=file]):not([data-count])")) return bar();
+    if (a && a.id !== "pq" && a.matches("textarea, select, input:not([type=checkbox]):not([type=file])")) {
+      // A count field is redrawn only when nothing is half-typed in it.
+      const saved = a.dataset.count ? option(a.dataset.count).o?.boulevardCount : undefined;
+      if (!a.dataset.count || a.value !== String(saved ?? "")) return bar();
+    }
     render();
   }
   const products = () => S.data?.products || [];
@@ -160,7 +164,7 @@
     const problem = S.data.publish.problem;
     return `<div class="head"><div><h1>Products</h1><p>Online shows the Boulevard count minus 1. Everything saves by itself.</p></div>
     <div class="tools"><input type="search" id="pq" placeholder="Search ${all.length} products" aria-label="Search products" value="${esc(S.pq)}"><button class="btn" id="add">${S.draft ? "Continue the new product" : "Add a product"}</button></div></div>
-    ${problem ? `<p class="problem">${esc(problem)}</p>` : ""}
+    ${problem ? `<p class="problem">${esc(problem)} <button class="lnk" id="hideproblem">Hide this message</button></p>` : ""}
     <div class="tools" style="margin-bottom:14px"><div class="seg" role="group" aria-label="Show"><button data-pf="all" aria-pressed="${S.pf !== "sold"}">All</button><button data-pf="sold" aria-pressed="${S.pf === "sold"}">Sold out online (${all.filter(soldOut).length})</button></div></div>
     <div class="plist">${list.slice(0, S.shown).map(row).join("") || `<p class="empty">${S.pf === "sold" ? "Nothing is sold out online." : "No product matches that search."}</p>`}</div>
     ${list.length > S.shown ? `<button class="pill more" id="more">Show ${Math.min(25, list.length - S.shown)} more of ${list.length - S.shown}</button>` : ""}`;
@@ -286,11 +290,17 @@
     try {
       const result = await call("create_product", { name: d.name, brand: d.brand, description: d.description, category: d.category, ...(d.category === "Pantry" ? { foodTaxType: d.foodTaxType } : {}), options: d.options.map((o) => ({ name: o.name, priceCents: o.priceCents, image: o.image, ...(o.sku.trim() ? { sku: o.sku.trim() } : {}) })) });
       remember(`new product ${d.name}`, () => call("undo_change", { changeId: result.changeId }).then(() => { if (S.editing === result.productId) S.editing = null; }), result.changeId);
-      S.draft = null; S.editing = result.productId;
+      if (S.draft === d) S.draft = null;
+      const stillOpen = S.editing === "new";
+      if (stillOpen) S.editing = result.productId;
       await load(); render();
-      toast("Saved. Now enter its Boulevard count.");
-      const box = $("#stockbox"); box?.scrollIntoView({ block: "center" }); box?.querySelector("[data-count]")?.focus();
-    } catch (error) { d.saving = false; const n = $("#drafttext"); if (n) n.textContent = "Not saved. " + error.message; }
+      toast(`${d.name} saved. Now enter its Boulevard count.`);
+      if (stillOpen) { const box = $("#stockbox"); box?.scrollIntoView({ block: "center" }); box?.querySelector("[data-count]")?.focus(); }
+    } catch (error) {
+      d.saving = false;
+      const n = $("#drafttext"); if (n) n.textContent = "Not saved. " + error.message;
+      else { toast(`The new product was not saved: ${error.message} Open “Continue the new product” to fix it.`); render(); }
+    }
   }
   // Stock saves say which count they expect, so a newer count saved by an
   // agent or another person is never overwritten.
@@ -303,9 +313,23 @@
     await refresh();
   }
   const option = (id) => { for (const p of products()) for (const o of p.options) if (o.optionId === id) return { p, o }; return {}; };
+  // Quick taps on + and − are saved one after another, each from the count
+  // the previous save left.
+  let stockQueue = Promise.resolve();
   function changeCount(o, p, count) {
-    if (count === o.boulevardCount) return;
-    setStock({ optionId: o.optionId, boulevardCount: count, expectedCount: o.boulevardCount }, `${p.name}: Boulevard count ${count}`, { optionId: o.optionId, boulevardCount: o.boulevardCount ?? 0, expectedCount: count });
+    stockQueue = stockQueue.then(async () => {
+      const latest = option(o.optionId).o || o;
+      const next = typeof count === "function" ? count(latest.boulevardCount ?? 0) : count;
+      if (next === latest.boulevardCount) return;
+      const before = latest.boulevardCount;
+      try {
+        await call("set_stock", { items: [{ optionId: o.optionId, boulevardCount: next, expectedCount: before }] });
+        latest.boulevardCount = next;
+        remember(`${p.name}: Boulevard count ${next}`, () => call("set_stock", { items: [{ optionId: o.optionId, boulevardCount: before ?? 0, expectedCount: next }] }));
+        toast(`${p.name}: Boulevard count ${next} · live now`);
+      } catch (error) { toast(error.message); }
+      await refresh();
+    });
   }
 
   // Photos are made smaller in the browser (longest side 1600 px) before upload.
@@ -345,8 +369,8 @@
     S.closing = false;
     const back = S.editing;
     S.editing = null; S.addOption = null; S.foodWait = null;
-    if (S.draft && !draftMissing(S.draft).length) S.draft = null;
-    if (S.draft && (S.draft.name || S.draft.options[0].priceCents || S.draft.options[0].image)) toast("Draft kept. Open it again with “Continue the new product”.");
+    if (S.draft?.saving) toast("Saving the new product…");
+    else if (S.draft && (S.draft.name || S.draft.options[0].priceCents || S.draft.options[0].image)) toast("Draft kept. Open it again with “Continue the new product”.");
     else S.draft = null;
     render();
     (document.querySelector(`[data-edit="${CSS.escape(back || "")}"]`) || $("#add"))?.focus();
@@ -363,6 +387,7 @@
     else if (b.dataset.pf) { S.pf = b.dataset.pf; S.shown = 25; render(); }
     else if (b.dataset.of) { S.ofilter = b.dataset.of; S.doneShown = 20; render(); }
     else if (b.id === "cancelsend") cancelSend();
+    else if (b.id === "hideproblem") { try { await call("clear_publish_problem"); } catch (error) { toast(error.message); } await refresh(); }
     else if (b.dataset.order) {
       const id = b.dataset.order, action = b.dataset.a, input = { orderId: id, action };
       if (S.sending) return toast("Wait for the other email to go first.");
@@ -375,7 +400,8 @@
     }
     else if (b.dataset.step) {
       const { p, o } = option(b.dataset.step); if (!o) return;
-      changeCount(o, p, Math.max(0, (o.boulevardCount ?? 0) + Number(b.dataset.d)));
+      const step = Number(b.dataset.d);
+      changeCount(o, p, (now) => Math.max(0, now + step));
     }
     else if (b.dataset.edit) { S.editing = b.dataset.edit; S.addOption = null; S.foodWait = null; render(); if (!touch) setTimeout(() => $("#price, #name")?.focus(), 0); else $("#close")?.focus(); }
     else if (b.id === "close") closeEditor();
@@ -440,6 +466,7 @@
     } catch (error) { a.saving = false; toast("Not saved. " + error.message); }
   }
   document.addEventListener("change", async (e) => {
+    if (S.drawing) return; // a field removed by a redraw is not a change
     const t = e.target;
     if (t.dataset.bv) {
       const id = t.dataset.bv, entered = t.checked;
@@ -489,6 +516,7 @@
       await saveProduct(changes, "food type");
     }
   });
+  addEventListener("beforeunload", (e) => { if (S.sending) e.preventDefault(); });
   addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["orders", "products"].includes(h)) { S.tab = h; render(); } });
   // Saves a field that is still being typed in before the page closes.
   addEventListener("pagehide", () => { const a = document.activeElement; if (a?.closest?.(".edit")) commit(a); });

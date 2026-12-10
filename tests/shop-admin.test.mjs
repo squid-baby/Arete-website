@@ -373,3 +373,31 @@ test("edits keep shop rules, price ranges and unique SKUs", async () => {
   const docs = { catalog: { products: [{ id: "orn", slug: "orn", brand: "Dandarah", name: "Ornaments", category: "Home & gifts", priceRangeCents: [2500, 4400], variants: [{ id: "orn-1", name: "Assorted", sku: "", image: IMG, priceCents: null }] }] }, tax: { products: {} }, archive: { products: [] } };
   assert.deepEqual(applyChange(docs, { kind: "update", productId: "orn", changes: { description: "Glass." } }).catalog.products[0].priceRangeCents, [2500, 4400]);
 });
+
+// ---------- Fixes from the second review ----------
+test("editing and then archiving one product in one commit counts as live", async () => {
+  const h = harness();
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  await h.admin.run("archive_product", { productId: "mask", confirmedByJen: true }, staff);
+  h.tick(QUIET_MS + 1);
+  await h.drafts.publishDue();
+  h.rebuild();
+  assert.equal((await h.admin.run("publish_status", {}, staff)).status, "live");
+  assert.equal(h.deployed.archive.products[0].id, "mask");
+});
+
+test("a dropped-edit message stays until staff hide it, and bad input gets a clear message", async () => {
+  const h = harness();
+  await h.admin.run("update_product", { productId: "mask", changes: { priceCents: 4100 } }, staff);
+  const c = catalog(); c.products = c.products.filter((p) => p.id !== "mask");
+  h.github.files["retail.html"] = page(c);
+  h.tick(QUIET_MS + 1);
+  await h.drafts.publishDue();
+  await h.admin.run("update_product", { productId: "oil", changes: { description: "Warm." } }, staff);
+  assert.match((await h.admin.run("publish_status", {}, staff)).problem, /Not saved to the website/);
+  await h.admin.run("clear_publish_problem", {}, staff);
+  assert.equal((await h.admin.run("publish_status", {}, staff)).problem, null);
+  await assert.rejects(h.admin.run("clear_publish_problem", {}, codex), /Unknown tool/);
+  await assert.rejects(h.admin.run("update_product", { productId: "mask", changes: { addOptions: "Red" } }, staff), /addOptions must list/);
+  await assert.rejects(h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 2, expectedCount: "3" }] }, staff), /expectedCount must be a whole number/);
+});
