@@ -63,7 +63,7 @@ export function adminTools({ store, deployed, orders, drafts, now = Date.now, gu
     return found;
   }
   function publishView(queue) {
-    return { status: queue.status, secondsUntilLive: queue.secondsLeft, waitingChanges: queue.changes.filter((c) => c.status === "waiting"), publishingChanges: queue.changes.filter((c) => c.status === "publishing"), failedChanges: queue.changes.filter((c) => c.status === "failed"), problem: queue.lastError };
+    return { status: queue.status, secondsUntilLive: queue.secondsLeft, waitingChanges: queue.changes.filter((c) => c.status === "waiting"), publishingChanges: queue.changes.filter((c) => c.status === "publishing"), problem: queue.problem, retrying: queue.retrying };
   }
   async function log(who, tool, summary) {
     const at = now();

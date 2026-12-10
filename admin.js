@@ -68,7 +68,8 @@
     const p = S.data?.publish;
     if (S.saving) return { cls: "go", text: "Saving…" };
     if (!p) return { cls: "", text: "" };
-    if (p.problem) return { cls: "bad", text: p.status === "live" ? "A change did not go live. See Products." : "Saved, not live yet. Trying again." };
+    if (p.retrying && p.status !== "live") return { cls: "bad", text: "Saved, not live yet. Trying again." };
+    if (p.problem && p.status === "live") return { cls: "bad", text: "A change did not go live. See Products." };
     if (p.status === "waiting") {
       const left = Math.max(0, Math.ceil(p.secondsUntilLive - (Date.now() - S.syncedAt) / 1000));
       return left ? { cls: "wait", text: `Saved · goes live in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` } : { cls: "go", text: "Going live · about 2 minutes" };
@@ -293,13 +294,14 @@
       if (S.draft === d) S.draft = null;
       const stillOpen = S.editing === "new";
       if (stillOpen) S.editing = result.productId;
-      await load(); render();
+      // refresh() leaves another product's half-typed field alone.
+      if (stillOpen) { await load(); render(); } else await refresh();
       toast(`${d.name} saved. Now enter its Boulevard count.`);
       if (stillOpen) { const box = $("#stockbox"); box?.scrollIntoView({ block: "center" }); box?.querySelector("[data-count]")?.focus(); }
     } catch (error) {
       d.saving = false;
       const n = $("#drafttext"); if (n) n.textContent = "Not saved. " + error.message;
-      else { toast(`The new product was not saved: ${error.message} Open “Continue the new product” to fix it.`); render(); }
+      else { toast(`The new product was not saved: ${error.message} Open “Continue the new product” to fix it.`); await refresh(); }
     }
   }
   // Stock saves say which count they expect, so a newer count saved by an
@@ -329,7 +331,7 @@
         toast(`${p.name}: Boulevard count ${next} · live now`);
       } catch (error) { toast(error.message); }
       await refresh();
-    });
+    }).catch(() => {}); // one failed step never stops the next ones
   }
 
   // Photos are made smaller in the browser (longest side 1600 px) before upload.

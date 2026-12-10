@@ -15,7 +15,9 @@ export const QUIET_MS = 2 * 60 * 1000;
 const PUBLISH_TIMEOUT_MS = 20 * 60 * 1000;
 const QUEUE = "catalog/queue";
 const PHOTOS = "catalog/photos/";
-const emptyQueue = () => ({ changes: [], publishAfter: null, lastError: null });
+// notices: problems staff must read (kept until they hide them).
+// retryError: why the last send failed; cleared by the next good send.
+const emptyQueue = () => ({ changes: [], publishAfter: null, notices: [], retryError: null });
 
 export function draftQueue({ store, github, now = Date.now }) {
   async function read() {
@@ -71,7 +73,7 @@ export function draftQueue({ store, github, now = Date.now }) {
     if (live.length || late.length || queue.changes.some(isStuck)) ({ queue } = await change((q) => {
       q.changes = q.changes.filter((e) => !(e.commit && (live.includes(e.commit) || late.includes(e.commit))));
       for (const e of q.changes) if (isStuck(e)) { e.status = "waiting"; delete e.publishingSince; q.publishAfter = now(); }
-      if (late.length) q.lastError = "An edit was sent to the website but did not show within 20 minutes. Check the latest Netlify deploy.";
+      if (late.length) q.notices = [...(q.notices || []), "An edit was sent to the website but did not show within 20 minutes. Check the latest Netlify deploy."];
     }));
     const waiting = queue.changes.filter((e) => e.status === "waiting");
     const publishing = queue.changes.filter((e) => e.status === "publishing");
@@ -81,13 +83,14 @@ export function draftQueue({ store, github, now = Date.now }) {
       publishAfter: waiting.length ? queue.publishAfter : null,
       secondsLeft: waiting.length ? Math.max(0, Math.ceil((queue.publishAfter - now()) / 1000)) : null,
       changes: queue.changes.map(({ id, at, by, summary, status, change: c }) => ({ id, at, by, summary, status, productId: c.productId })),
-      lastError: queue.lastError,
+      problem: (queue.notices || []).join(" ") || null,
+      retrying: queue.retryError || null,
     };
   }
 
   async function stage(edit, by, catalog) {
     const entry = { id: newId(8), at: new Date(now()).toISOString(), by, summary: describeChange(edit, catalog), status: "waiting", change: edit };
-    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; if (q.lastError?.startsWith("Could not go live yet")) q.lastError = null; });
+    await change((q) => { q.changes.push(entry); q.publishAfter = now() + QUIET_MS; });
     return { changeId: entry.id, summary: entry.summary, goesLiveInSeconds: QUIET_MS / 1000 };
   }
 
@@ -171,20 +174,20 @@ export function draftQueue({ store, github, now = Date.now }) {
           q.changes = q.changes.filter((e) => !failed[e.id]);
           for (const e of q.changes) if (claimed.includes(e.id)) e.commit = result.sha;
           // Reports stay until staff hide them (clear_publish_problem).
-          if (dropped.length) q.lastError = `Not saved to the website: ${dropped.map((e) => `${e.summary} (${failed[e.id]})`).join("; ")}. Please make that change again.`;
-          else if (q.lastError?.startsWith("Could not go live yet")) q.lastError = null;
+          if (dropped.length) q.notices = [...(q.notices || []), `Not saved to the website: ${dropped.map((e) => `${e.summary} (${failed[e.id]})`).join("; ")}. Please make that change again.`];
+          q.retryError = null;
           q.oldPhotos = [...(q.oldPhotos || []), ...Object.keys(binary).map((path) => ({ file: path.split("/").pop(), at: now() }))];
         });
         return { published: true, commit: result.sha, failed };
       }
       throw new ShopError("Someone else kept saving at the same time. The edits will be tried again.", 409);
     } catch (error) {
-      await change((q) => { for (const e of q.changes) if (claimed.includes(e.id) && e.status === "publishing") { e.status = "waiting"; delete e.publishingSince; } q.publishAfter = now() + 60000; q.lastError = `Could not go live yet: ${error.message}`; });
+      await change((q) => { for (const e of q.changes) if (claimed.includes(e.id) && e.status === "publishing") { e.status = "waiting"; delete e.publishingSince; } q.publishAfter = now() + 60000; q.retryError = `Could not go live yet: ${error.message}`; });
       return { published: false, reason: error.message };
     }
   }
 
-  async function clearProblem() { await change((q) => { q.lastError = null; }); return { cleared: true }; }
+  async function clearProblem() { await change((q) => { q.notices = []; }); return { cleared: true }; }
 
   return { state, stage, undo, savePhoto, photo, photoPaths, publishDue, clearProblem };
 }

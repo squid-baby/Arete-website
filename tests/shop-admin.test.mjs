@@ -193,7 +193,8 @@ test("a failed GitHub save keeps the edit and tries again", async () => {
   assert.equal((await h.drafts.publishDue()).published, false);
   const status = await h.admin.run("publish_status", {}, staff);
   assert.equal(status.status, "waiting");
-  assert.match(status.problem, /GitHub is down/);
+  assert.match(status.retrying, /GitHub is down/);
+  assert.equal(status.problem, null);
   assert.equal((await h.admin.run("get_product", { productId: "mask" }, staff)).options[0].priceCents, 4100);
 });
 
@@ -400,4 +401,29 @@ test("a dropped-edit message stays until staff hide it, and bad input gets a cle
   await assert.rejects(h.admin.run("clear_publish_problem", {}, codex), /Unknown tool/);
   await assert.rejects(h.admin.run("update_product", { productId: "mask", changes: { addOptions: "Red" } }, staff), /addOptions must list/);
   await assert.rejects(h.admin.run("set_stock", { items: [{ sku: "NPSM-FAWN", boulevardCount: 2, expectedCount: "3" }] }, staff), /expectedCount must be a whole number/);
+});
+
+test("a dropped-edit notice survives a failed send and a second drop", async () => {
+  const h = harness();
+  const drop = async (productId) => {
+    await h.admin.run("update_product", { productId, changes: { description: `New ${productId}` } }, staff);
+    const c = readCatalogBlock(h.github.files["retail.html"]); c.products = c.products.filter((p) => p.id !== productId);
+    h.github.files["retail.html"] = page(c);
+    h.tick(QUIET_MS + 1);
+    await h.drafts.publishDue();
+  };
+  await drop("mask");
+  await h.admin.run("update_product", { productId: "oil", changes: { name: "Warm Body Oil" } }, staff);
+  const commit = h.github.commit; h.github.commit = async () => { throw new Error("GitHub is down"); };
+  h.tick(QUIET_MS + 1); await h.drafts.publishDue();
+  let status = await h.admin.run("publish_status", {}, staff);
+  assert.match(status.problem, /Sleep Mask/);
+  assert.match(status.retrying, /GitHub is down/);
+  h.github.commit = commit; h.tick(61000); await h.drafts.publishDue();
+  status = await h.admin.run("publish_status", {}, staff);
+  assert.match(status.problem, /Sleep Mask/);
+  assert.equal(status.retrying, null);
+  h.rebuild();
+  await drop("oil");
+  assert.match((await h.admin.run("publish_status", {}, staff)).problem, /Sleep Mask[\s\S]*Warm Body Oil/);
 });
