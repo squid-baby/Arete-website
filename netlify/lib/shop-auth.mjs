@@ -31,9 +31,13 @@ function staffSession(request, env, now) {
 }
 
 // Requests that change data must come from our own website.
+// A browser sends its page's address (Origin) with every POST. It must be the
+// main site or the address this request came to, so each deploy preview (which
+// has its own address) works, and pages on other sites are refused.
 export function requireSameSite(request, env) {
   const origin = request.headers.get("origin");
-  if ((origin && origin !== (env.SHOP_ORIGIN || "https://floatarete.com")) || request.headers.get("sec-fetch-site") === "cross-site") throw new ShopError("Please use the Areté staff page.", 403);
+  const allowed = [env.SHOP_ORIGIN || "https://floatarete.com", new URL(request.url).origin];
+  if ((origin && !allowed.includes(origin)) || request.headers.get("sec-fetch-site") === "cross-site") throw new ShopError("Please use the Areté staff page.", 403);
 }
 
 export function staffOrNull(request, env, now = Date.now()) {

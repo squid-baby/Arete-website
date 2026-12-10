@@ -247,6 +247,14 @@ test("staff sign in with the password and get a 12-hour cookie that scripts cann
   assert.equal((await late.json()).signedIn, false);
 });
 
+test("staff can sign in on a deploy preview, which has its own address", async () => {
+  const h = harness();
+  const preview = "https://deploy-preview-74--arete-float-wellness.netlify.app";
+  const login = (origin) => handleAdminRequest(new Request(`${preview}/.netlify/functions/shop-admin?action=login`, { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify({ password: "staff-password" }) }), { admin: h.admin, env });
+  assert.equal((await login(preview)).status, 200);
+  assert.equal((await login("https://evil.example")).status, 403);
+});
+
 test("staff sign-in is closed until the password is set", async () => {
   const h = harness();
   const response = await handleAdminRequest(new Request("https://floatarete.com/.netlify/functions/shop-admin?action=login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "" }) }), { admin: h.admin, env: { ...env, SHOP_STAFF_PASSWORD: "" } });
