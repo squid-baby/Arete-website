@@ -1,4 +1,4 @@
-import { getStore } from "@netlify/blobs";
+import { freshStore } from "./shop-store.mjs";
 import Stripe from "stripe";
 import { readFile } from "node:fs/promises";
 import { createShopService, loadCatalog } from "./shop-service.mjs";
@@ -20,7 +20,9 @@ async function shopContext(platformContext) {
     const taxConfig = JSON.parse(await readFile("shop-tax.json", "utf8"));
     const archive = JSON.parse(await readFile("shop-archive.json", "utf8"));
     const mode = env.SHOP_MODE === "live" && env.CONTEXT === "production" ? "live" : "test";
-    const store = getStore({ name: `arete-retail-${mode}`, consistency: "strong" });
+    // Opened fresh for every action: a kept store stops working when its
+    // storage pass expires. See shop-store.mjs.
+    const store = freshStore({ name: `arete-retail-${mode}`, consistency: "strong" });
     const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY, { maxNetworkRetries: 2, timeout: 15000 }) : null;
     context = { env, rawCatalog, catalog, shippingConfig, taxConfig, archive, mode, store, stripe };
   }
