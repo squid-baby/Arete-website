@@ -77,3 +77,8 @@ Never say a check passed if you did not run it.
 - Never leave a task half-done. If you can't complete it cleanly, explain why in simple terms.
 - Don't use words like "diff", "commit", "branch", "deploy", or "pipeline" without explaining what they mean.
 - Don't trust old notes over the code. If a document disagrees with the code, the code shows what is live; tell Jen about the difference.
+
+## Dependency updates (Nathan, Dec 15 2026)
+- Dependabot opens the package update PRs: security fixes as soon as an advisory is out, other updates each Monday as one grouped PR (a major version gets its own). `.github/dependabot.yml` keeps every new release out for its first 7 days.
+- A weekly Claude check (Monday afternoon) tests each PR and merges it when the checks pass and nothing on the pages changes. Nathan approved this. Anything that needs a decision goes in its report to Nathan.
+- When you add a package by hand, pick a release at least 7 days old.
