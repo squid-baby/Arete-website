@@ -1,0 +1,34 @@
+# Dependency updates (Dec 2026).
+#
+# Security updates come from the repo setting "Dependabot security updates",
+# not from this file. They open a PR as soon as an advisory is published and
+# skip the cooldown below.
+#
+# This file opens the normal version updates, once a week. The cooldown keeps
+# a new release out for 7 days: a hijacked release is usually found and pulled
+# within a few days, so we never install one on its first day.
+#
+# A weekly Claude check tests each PR and merges it when its checks pass and it
+# changes nothing on the pages (Nathan approved this, Dec 15 2026). It reports
+# to Nathan.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for every minor and patch bump. A major bump gets its own PR,
+      # because it can change how the code must call the package.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: "Deps"
