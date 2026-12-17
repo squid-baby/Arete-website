@@ -285,6 +285,7 @@ function RetailShop() {
           <p><strong>{retailMoney(shippingPolicy.flatRateCents)} USPS shipping</strong><span>Free on orders {retailMoney(shippingPolicy.freeShippingMinimumCents)} or more</span><span>After discounts, before tax</span></p>
         </div>
       </div>
+      <holiday-pickup style={{ display: "block" }}></holiday-pickup>
       <div className="retail-shop__policies" id="shop-policies">
         <ShopPreparation />
         <ShopReturns />
