@@ -202,7 +202,9 @@ export function build() {
   const htmlFiles = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith(".html"));
   for (const name of htmlFiles) {
     const file = join(dist, name);
-    writeFileSync(file, rewriteFloatHelmLinks(readFileSync(file, "utf8"), routes));
+    const html = rewriteFloatHelmLinks(readFileSync(file, "utf8"), routes);
+    const notice = '<script type="module" src="/holiday-hours.js"></script>';
+    writeFileSync(file, html.includes('/booking-notice.js') ? html.replace('</body>', notice + '</body>') : html);
   }
   return pages;
 }
