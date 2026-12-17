@@ -1,4 +1,5 @@
 const giftCardUrl = "https://www.joinblvd.com/b/52268a33-85eb-4646-b0f0-8a61f9510654/widget?path=%2Fcart%2Fmenu%2FGift%20Cards%2FGIFT_CARD";
+const pickupMessage = `Place your online orders by <strong>noon on Tuesday, December 22</strong> for local pickup before Christmas. Orders placed after noon will be available for pickup beginning Sunday, December 27.`;
 const key = "arete-holiday-2026";
 
 export function noticeDay(now, lastSeen) {
@@ -56,7 +57,7 @@ function showHours() {
       Even when we’re closed, you can still give the gift of relaxation! Gift cards are available anytime at our self-serve station on the front porch or <a href="${giftCardUrl}" aria-label="Purchase gift cards online">online</a>.
       <div class="pickup">
         <h3>Holiday Order Deadline</h3>
-        Place your online orders by <strong>noon on Tuesday, December 22</strong> for local pickup before Christmas. Orders placed after noon will be available for pickup beginning Sunday, December 27.
+        ${pickupMessage}
       </div>
       <footer>
         <a href="/retail.html#shop">Shop Online</a>
@@ -73,4 +74,14 @@ function showHours() {
   try { localStorage.setItem(key, day); } catch { /* Storage unavailable */ }
 }
 
-if (typeof document !== "undefined") showHours();
+if (typeof document !== "undefined") {
+  // React can recreate the shop after the initial page load.
+  customElements.define("holiday-pickup", class extends HTMLElement {
+    connectedCallback() {
+      this.innerHTML = noticeDay(new Date())
+        ? `<div class="retail-shop__notice" role="note"><strong>Holiday Order Deadline</strong><br>${pickupMessage}</div>`
+        : "";
+    }
+  });
+  showHours();
+}
