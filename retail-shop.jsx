@@ -290,7 +290,6 @@ function RetailShop() {
         <ShopPreparation />
         <ShopReturns />
       </div>
-      {preview && <div className="retail-shop__notice" role="note"><strong>A first look at the collection.</strong> These are preview prices. Try the bag while we get online ordering ready.</div>}
       {catalog.mode === "test" && <div className="retail-shop__notice" role="note"><strong>Test checkout.</strong> No real payments are being taken.</div>}
       {orderMessage && <div className="retail-shop__notice" role="status">{orderMessage}</div>}
       <div className="retail-shop__bag-row">{bagButton}</div>
