@@ -29,8 +29,8 @@ function TopNav() {
   return (
     <header className="nav">
       <div className="nav__inner">
-        <a className="nav__brand" href="/" aria-label="Areté Float + Wellness, home">
-          <img src="assets/arete-logo.png?v=2" alt="Areté Float + Wellness" style={{ width: "120px" }} />
+        <a className="nav__brand" href="/" aria-label="Areté Wellness Studio, home">
+          <img src="assets/arete-logo.png?v=2" alt="Areté Wellness Studio" style={{ width: "120px" }} />
         </a>
         <nav className="nav__links" aria-label="Primary">
           <div className="nav__dropdown">
@@ -241,7 +241,7 @@ function Footer() {
     <footer className="blog-footer">
       <div className="blog-footer__inner">
         <a className="blog-footer__brand" href="/">
-          <img src="assets/arete-logo.png?v=2" alt="Areté Float + Wellness" />
+          <img src="assets/arete-logo.png?v=2" alt="Areté Wellness Studio" />
           <span>Carrboro &middot; NC</span>
         </a>
         <ul className="blog-footer__links">
@@ -260,14 +260,14 @@ function Footer() {
           <li><a href="https://www.facebook.com/floatarete" target="_blank" rel="noopener noreferrer">Facebook</a></li>
         </ul>
         <div className="blog-footer__address">
-          <strong style={{ color: "#fff", display: "block", marginBottom: 6 }}>Areté Float + Wellness</strong>
+          <strong style={{ color: "#fff", display: "block", marginBottom: 6 }}>Areté Wellness Studio</strong>
           213 E. Braxton Foushee St<br />
           Carrboro, NC 27510<br />
           <a href="tel:+19196369899">919-636-9899</a>
         </div>
       </div>
       <div className="blog-footer__copy">
-        <span>&copy; 2026 Areté Float + Wellness. All rights reserved.</span>
+        <span>&copy; 2026 Areté Wellness Studio. All rights reserved.</span>
         <span>A sanctuary for body, mind &amp; restoration.</span>
       </div>
     </footer>
