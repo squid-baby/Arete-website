@@ -23,7 +23,7 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Stock math (online = Boulevard count − 1) | `netlify/lib/shop-core.mjs` |
 | Private storage (Netlify Blobs), opened fresh for every action. Never keep a store between calls: its pass expires. | `netlify/lib/shop-store.mjs` |
 | Guide for Codex and Claude | `docs/SHOP-AGENT-GUIDE.md` (the `read_me_first` tool returns it) |
-| Holiday hours | `scripts/build.mjs` adds `holiday-hours.js` on public pages with booking links. Dec 17–27, 2026 Eastern time. The pop-up appears once per browser day. The same pickup deadline stays visible in `retail-shop.jsx` even after dismissal. |
+| Holiday hours | `scripts/build.mjs` adds `holiday-hours.js` on public pages with booking links. Dec 17–27, 2026 Eastern time. The pop-up appears once per browser day. The same pickup deadline stays visible in `retail-shop.jsx` even after dismissal. The first FAQ answer (`faq.html`) states the hours as plain text for search engines. After Dec 27, remove that line and its test in `tests/build.test.mjs`. |
 | Booking buttons on every page | `booking-notice.js` |
 | Local preview server | `scripts/preview-shop.mjs` (start) and `scripts/preview-server.mjs` (addresses, local React) |
 
