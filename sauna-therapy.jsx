@@ -145,7 +145,7 @@ function Hero({ mobile, copy }) {
       <div className="hero__visual hero__visual--sauna">
         <img
           src="assets/sauna-hero.png"
-          alt="Full-spectrum infrared sauna cabin at Areté Float + Wellness, Carrboro NC"
+          alt="Full-spectrum infrared sauna cabin at Areté Wellness Studio, Carrboro NC"
           className="sauna-hero-img"
           loading="eager"
           decoding="async" />

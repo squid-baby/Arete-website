@@ -48,7 +48,7 @@ function showHours() {
       <h2 id="holiday-title">Holiday Hours</h2>
       <p>We’re taking a little time to rest and recharge this holiday season. Please keep our special hours in mind when planning your visit!</p>
       <dl>
-        <div><dt>Tuesday, Dec 22</dt><dd>10 AM – 2 PM</dd></div>
+        <div><dt>Tuesday, Dec 22</dt><dd>10 AM – 1 PM</dd></div>
         <div><dt>Wed, Dec 23 – Sat, Dec 26</dt><dd>Closed</dd></div>
         <div><dt>Sunday, Dec 27</dt><dd>11:30 AM – 3 PM</dd></div>
       </dl>

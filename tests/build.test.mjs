@@ -190,7 +190,7 @@ test("_redirects shows product pages at /shop/<slug>", () => {
 
 // Remove this test with the holiday line in faq.html after Dec 27, 2026.
 test("FAQ page states the holiday hours without JavaScript, in the text and the schema", () => {
-  const line = "Holiday hours: Tuesday, Dec 22, 10 AM–2 PM. Closed Wednesday, Dec 23 through Saturday, Dec 26. Sunday, Dec 27, 11:30 AM–3 PM. Gift cards are available anytime online or at the self-serve station on the front porch.";
+  const line = "Holiday hours: Tuesday, Dec 22, 10 AM–1 PM. Closed Wednesday, Dec 23 through Saturday, Dec 26. Sunday, Dec 27, 11:30 AM–3 PM. Gift cards are available anytime online or at the self-serve station on the front porch.";
   const html = read(dist, "faq.html");
   assert.ok(html.includes(`<p>${line}</p>`), "holiday hours missing from the page text");
   const schema = JSON.parse(html.match(/id="__faq-schema">([\s\S]*?)<\/script>/)[1]);

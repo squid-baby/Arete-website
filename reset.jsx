@@ -353,7 +353,7 @@ function Footer() {
           <li><a href="privacy.html">Privacy Policy</a></li>
         </ul>
       </div>
-      <p className="rs-footer__copy">© 2026 Areté Float + Wellness</p>
+      <p className="rs-footer__copy">© 2026 Areté Wellness Studio</p>
     </footer>
   );
 }
