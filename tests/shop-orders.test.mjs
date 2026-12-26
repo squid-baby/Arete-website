@@ -13,7 +13,7 @@ function harness(extra={}){
  // Sign-in and same-website checks live in shop-auth.mjs and are tested in
  // shop-admin.test.mjs. Here each call answers like the server would: a status.
  const request=async body=>{try{const result=!body?{orders:await service.list(),testEmailsAvailable:service.testEmailsAvailable()}:body.action==='send-test-emails'?await service.sendTestEmails(body):{order:await service.update(body)};return {status:200,json:async()=>result};}catch(error){if(!error.status)throw error;return {status:error.status,json:async()=>({error:error.message})};}};
- return {...service,records,messages,session,request};
+ return {...service,records,messages,session,request,stripe};
 }
 test('paid order notifies approved inbox and sends itemized receipt with correct reply address',async()=>{const h=harness();await h.paid(h.session);assert.equal(h.messages.length,2);for(const m of h.messages){assert.deepEqual(m.body.to,['theteam@floatarete.com']);assert.equal(m.body.reply_to,'theteam@floatarete.com');assert.match(m.body.text,/2 × Sample item/);assert.match(m.body.html,/Total paid/);}assert.match(h.messages[1].body.text,/wait for your ready-for-pickup/);});
 test('repeated and concurrent payment notifications preserve one order and durable sent markers',async()=>{const h=harness();await Promise.all([h.paid(h.session),h.paid(h.session)]);const keys=new Set(h.messages.map(m=>m.key));assert.equal(keys.size,2);const sent=h.messages.length;await h.paid(h.session);assert.equal(h.messages.length,sent);assert.equal([...h.records.keys()].filter(x=>x.startsWith('orders/')).length,1);});
@@ -39,4 +39,13 @@ test('flat-rate shipping can be tested without opening production shipping',asyn
  assert.equal(config.enabled,false);
  for(const patch of [{SHOP_MODE:'live'},{CONTEXT:'production'},{SHOP_CHECKOUT_ENABLED:'0'}])assert.equal(shippingForContext(config,catalog,{...env,...patch}).enabled,false);
  assert.equal(shippingForContext(config,{shippingPolicy:{type:'carrier_rates'}},env).enabled,false);
+});
+
+test('receipt keeps the sale line subtotal and adds shipping and tax only once', async () => {
+  const h = harness();
+  h.stripe.checkout.sessions.listLineItems = async () => ({data:[{description:'Candle',quantity:2,amount_subtotal:5600,amount_total:6000}]});
+  await h.paid({...h.session, metadata:{...h.session.metadata,fulfillment:'shipping'},amount_subtotal:5600,amount_total:7000,total_details:{amount_shipping:1000,amount_tax:400}});
+  const receipt = h.messages[1].body.text;
+  assert.match(receipt, /2 × Candle — \$56.00/);
+  assert.match(receipt, /Items: \$56.00\nShipping: \$10.00\nTax: \$4.00\nTotal paid: \$70.00/);
 });

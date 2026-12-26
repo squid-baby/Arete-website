@@ -37,8 +37,8 @@ function RelatedProducts({ product, products }) {
   </section>;
 }
 
-function ProductPage({ slug }) {
-  const { catalog, preview, stockChecked, addToBag, bagButton, bagPanel } = useRetailShop();
+function ProductPage({ slug, shop }) {
+  const { catalog, preview, stockChecked, addToBag, bagButton, bagPanel } = shop;
   const product = catalog.products.find((item) => item.slug === slug);
   const [index, setIndex] = useState(() => product ? retailOptionIndex(product, window.location.search) : 0);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -76,13 +76,14 @@ function ProductPage({ slug }) {
           <p className="shop-product__brand">{product.brand}</p>
           <h1 id="shop-product-title">{product.name}</h1>
           <p className="shop-page__price">{retailProductPrice(product, option)}</p>
+          {catalog.saleEndsAt && <RetailSaleNotice />}
           {product.variants.length > 1 ? <label className="shop-option"><span>{studioOnly ? "Styles" : "Choose an option"}</span><select value={index} onChange={(event) => chooseOption(Number(event.target.value))}>{product.variants.map((variant, number) => <option key={variant.id} value={number}>{variant.name || "Original"}</option>)}</select></label> : option.name ? <p>{option.name}</p> : null}
           <p className="shop-page__availability" role="status">{status}{product.fulfillment === "pickup_only" ? " · Pickup only" : product.fulfillment === "ground_only" ? " · Ships by USPS ground" : ""}</p>
           {!studioOnly && <button className="shop-add" disabled={!stockChecked || !canBuy} onClick={() => addToBag(product, index)}>{!stockChecked ? "Checking stock…" : preview ? "Try in bag" : canBuy ? "Add to bag" : retailStockLabel(option, preview)}</button>}
           {(studioOnly || (stockChecked && !canBuy)) && <p className="shop-page__call">Call the studio at <a href={`tel:+1${STUDIO_PHONE.replace(/-/g, "")}`}>{STUDIO_PHONE}</a> to check availability in store.</p>}
           <ShareProduct product={product} variant={option} />
           <div className="shop-page__description">{product.description.split(/\n\s*\n/).map((paragraph, number) => <p key={number}>{paragraph}</p>)}</div>
-          {!studioOnly && <p className="shop-page__sku">Product code: {option.sku}</p>}
+          {!studioOnly && option.sku && <p className="shop-page__sku">Product code: {option.sku}</p>}
           {!studioOnly && <div className="shop-page__policies"><ShopPreparation fulfillment={product.fulfillment === "pickup_only" ? "pickup" : undefined} /><ShopReturns /></div>}
           <p className="shop-page__back"><a href="/retail.html#shop">← Back to the whole collection</a></p>
         </div>

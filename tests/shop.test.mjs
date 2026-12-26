@@ -556,3 +556,99 @@ test("the approved launch catalogue has real images and enables stock-controlled
   assert.equal(data.products.find((product) => product.name === "Tarot Incense Matches").variants[0].priceCents, 500);
   assert.equal(data.products.find((product) => product.name === "Incense Matches").variants[0].priceCents, 300);
 });
+
+const saleStart = Date.parse("2026-12-26T05:00:00Z");
+const saleEnd = Date.parse("2027-01-02T05:00:00Z");
+
+test("retail sale uses Eastern midnight on every request without changing saved prices or stock", async () => {
+  const source = await loadCatalog();
+  const original = structuredClone(source);
+  const options = { catalog: source, time: saleStart - 1 };
+  const h = harness(options);
+  const read = async () => (await h.request("catalog", null, {method: "GET"})).json();
+  const before = await read();
+  assert.equal(before.saleEndsAt, undefined);
+  for (options.time of [saleStart, Date.parse("2026-12-31T17:00:00Z"), saleEnd - 1]) {
+    const sale = await read();
+    assert.equal(sale.saleEndsAt, saleEnd);
+    assert.equal(sale.memberDiscountEnabled, false);
+    for (const [i, product] of sale.products.entries()) {
+      const regular = before.products[i];
+      assert.equal(product.purchaseMode, regular.purchaseMode);
+      assert.equal(product.fulfillment, regular.fulfillment);
+      if (regular.priceRangeCents) {
+        assert.deepEqual(product.regularRangeCents, regular.priceRangeCents);
+        assert.deepEqual(product.priceRangeCents, regular.priceRangeCents.map(n => Math.round(n * 7 / 10)));
+      }
+      for (const [j, variant] of product.variants.entries()) {
+        const saved = regular.variants[j];
+        assert.equal(variant.stock, saved.stock);
+        if (saved.priceCents == null) assert.equal(variant.priceCents, null);
+        else {
+          assert.equal(variant.regularPriceCents, saved.priceCents);
+          assert.equal(variant.priceCents, Math.round(saved.priceCents * 7 / 10));
+        }
+      }
+    }
+  }
+  options.time = saleEnd;
+  assert.deepEqual(await read(), { ...before, serverTime: saleEnd });
+  assert.deepEqual(source, original);
+});
+
+test("automatic retail pricing goes to checkout once, with free pickup or unchanged shipping", async () => {
+  for (const [fulfillment, quantity, fee] of [["pickup", 1, 0], ["pickup", 2, 0], ["shipping", 2, 1000], ["shipping", 3, 1000], ["shipping", 4, 0]]) {
+    const options = {catalog: flatCatalog(4000), time: saleEnd - 1000, shippingConfig: {enabled:true}};
+    const h = harness(options);
+    const order = body({fulfillment, address, items:[{variantId:"patch-blue", quantity, priceCents:1}]});
+    const quote = await (await h.request("quote", order)).json();
+    assert.equal(quote.merchandiseCents, 2800 * quantity);
+    assert.equal(quote.shippingCents, fee);
+    assert.equal(quote.totalBeforeTaxCents, 2800 * quantity + fee);
+    assert.equal((await h.request("checkout", {...order, expectedMerchandiseCents:quote.merchandiseCents})).status, 200);
+    const {params} = h.calls.sessions[0];
+    assert.equal(params.line_items[0].price_data.unit_amount, 2800);
+    assert.equal(params.line_items[0].quantity, quantity);
+    assert.equal(params.discounts, undefined);
+    assert.equal(params.shipping_options?.[0].shipping_rate_data.fixed_amount.amount ?? 0, fee);
+    assert.equal(params.automatic_tax.enabled, true);
+    const session = h.sessions.get("cs_test_order1");
+    Object.assign(session, {payment_status:"paid", status:"complete", amount_total:quote.totalBeforeTaxCents + 200});
+    options.time = saleEnd;
+    const status = await (await h.request("status", {sessionId:session.id})).json();
+    assert.equal(status.paid, true);
+    assert.equal(status.totalCents, session.amount_total);
+    assert.equal(h.store.read().reservations[attempt].subtotalCents, quantity * 2800);
+    await h.closeSaleCheckouts();
+    assert.equal(h.store.read().reservations[attempt].status, "paid");
+  }
+});
+
+test("no member stacking, unpaid sale checkout closes and old bag cannot silently pay more", async () => {
+  const options = {catalog: flatCatalog(4000), time:saleEnd - 1};
+  const h = harness(options);
+  const sale = body({ memberCode, expectedMerchandiseCents:2800 });
+  assert.equal((await h.request("checkout", sale)).status, 200);
+  assert.equal(h.calls.coupons.length, 0);
+  assert.equal(h.calls.sessions[0].params.discounts, undefined);
+  assert.equal(h.store.read().available["patch-blue"], 5);
+  let expired = 0;
+  h.stripe.checkout.sessions.expire = async id => {
+    expired++;
+    return Object.assign(h.sessions.get(id), {status:"expired"});
+  };
+  await h.closeSaleCheckouts();
+  assert.equal(expired, 0);
+  options.time = saleEnd;
+  const stale = body({attemptId:attempt + "2", expectedMerchandiseCents:2800});
+  assert.equal((await h.request("checkout", stale)).status, 409);
+  assert.equal((await h.request("checkout", {...stale,expectedMerchandiseCents:4000})).status, 200);
+  assert.equal(h.calls.sessions[1].params.line_items[0].price_data.unit_amount, 4000);
+  await h.closeSaleCheckouts();
+  await h.closeSaleCheckouts();
+  assert.equal(expired, 1);
+  assert.equal(h.store.read().available["patch-blue"], 5);
+  assert.equal(h.store.read().reservations[attempt].status, "released");
+  assert.equal(h.store.read().reservations[stale.attemptId].status, "reserved");
+  assert.equal((await (await h.request("quote",body({memberCode}))).json()).merchandiseCents, 3600);
+});
