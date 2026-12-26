@@ -1,3 +1,4 @@
+import { retailPrices } from "./shop-sale.mjs";
 import { orderTools } from "./shop-orders.mjs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -77,7 +78,9 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
     await reconcileExpired();
     const { data } = await stockSnapshot();
     const isReady = ready();
-    return json({ ...catalog, checkoutEnabled: isReady, mode: isReady ? mode : "preview", shippingEnabled: Boolean(shippingConfig.enabled && (flatShipping || env.SHIPPO_API_KEY)), memberDiscountEnabled: Boolean(env.SHOP_MEMBER_CODE), products: catalog.products.map((product) => {
+    const serverTime = now();
+    const priced = retailPrices(catalog, serverTime);
+    return json({ ...priced, serverTime, checkoutEnabled: isReady, mode: isReady ? mode : "preview", shippingEnabled: Boolean(shippingConfig.enabled && (flatShipping || env.SHIPPO_API_KEY)), memberDiscountEnabled: !priced.saleEndsAt && Boolean(env.SHOP_MEMBER_CODE), products: priced.products.map((product) => {
       let taxReviewed = true;
       try { productTaxCode(product, taxConfig); } catch { taxReviewed = false; }
       return { ...product, variants: product.variants.map((variant) => {
@@ -101,8 +104,10 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
     return { length: String(rule.lengthIn), width: String(rule.widthIn), height: String(rule.heightIn), distance_unit: "in", weight: String(Math.ceil(weight)), mass_unit: "oz" };
   }
 
+  const currentQuote = body => quoteCart(body, retailPrices(catalog, now()), env);
+
   async function shippingRates(body) {
-    const quote = quoteCart({ ...body, fulfillment: "shipping" }, catalog, env);
+    const quote = currentQuote({ ...body, fulfillment: "shipping" });
     if (flatShipping) {
       shippingDestination(quote.lines, body.address, catalog);
       return json({ shippingCents: shippingCharge(quote, catalog), carrier: "USPS", label: needsGroundShipping(quote.lines, catalog) ? "USPS ground shipping" : "Standard USPS shipping" });
@@ -149,7 +154,10 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
   async function createCheckout(body) {
     if (!ready()) throw new ShopError("Online ordering is not open yet. Please check back soon.", 503);
     await verifyAccount();
-    const quote = withShipping(body, quoteCart(body, catalog, env));
+    const quote = withShipping(body, currentQuote(body));
+    if (body.expectedMerchandiseCents !== undefined && body.expectedMerchandiseCents !== quote.merchandiseCents) {
+      throw new ShopError("Prices have changed. Please refresh the shop and review your bag before paying.", 409);
+    }
     await checkCoupon(quote);
     // Classify each product before reserving stock. A single food-code fallback
     // cannot safely cover groceries, drink mixes, and candy.
@@ -225,9 +233,9 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
         requireSameOrigin(request, origin);
         const body = await readBody(request);
         if (action === "quote") {
-          const quote = quoteCart(body, catalog, env);
+          const quote = currentQuote(body);
           const shipping = shippingCharge(quote, catalog) ?? (body.shippingToken ? withShipping(body, quote).shipping.amountCents : null);
-          return json({ subtotalCents: quote.subtotalCents, discountCents: quote.discountCents, merchandiseCents: quote.merchandiseCents, memberDiscount: quote.memberDiscount, shippingCents: shipping, totalBeforeTaxCents: shipping === null ? null : quote.merchandiseCents + shipping });
+          return json({ saleEndsAt: quote.saleEndsAt, subtotalCents: quote.subtotalCents, discountCents: quote.discountCents, merchandiseCents: quote.merchandiseCents, memberDiscount: quote.memberDiscount, shippingCents: shipping, totalBeforeTaxCents: shipping === null ? null : quote.merchandiseCents + shipping });
         }
         if (action === "shipping") return await shippingRates(body);
         if (action === "checkout" && allowCheckout) return await createCheckout(body);
@@ -237,7 +245,7 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
           const session = await stripe.checkout.sessions.retrieve(body.sessionId);
           if (session.metadata?.shop !== "arete-retail") throw new ShopError("Order not found.", 404);
           await settleSession(store, catalog, session, now());
-          return json({ paid: session.payment_status === "paid", fulfillment: session.metadata.fulfillment, reference: session.id.slice(-8).toUpperCase() });
+          return json({ paid: session.payment_status === "paid", totalCents: session.amount_total, fulfillment: session.metadata.fulfillment, reference: session.id.slice(-8).toUpperCase() });
         }
       }
       throw new ShopError("This request isn’t supported.", 405);
@@ -267,5 +275,20 @@ export function createShopService({ catalog, store, stripe, env = {}, shippingCo
     } catch { return json({ error: "Please retry delivery" }, 500); }
   }
 
-  return { handle, webhook };
+  // Hosted payment pages can outlive the offer. Only close unpaid sessions
+  // created with sale prices. Stripe must confirm expiry before stock returns.
+  async function closeSaleCheckouts() {
+    await verifyAccount();
+    const { data } = await stockSnapshot();
+    const pending = Object.values(data.reservations).filter(entry =>
+      entry.status === "reserved" && entry.sessionId && entry.saleEndsAt <= now());
+    const results = await Promise.allSettled(pending.map(async entry => {
+      let session = await stripe.checkout.sessions.retrieve(entry.sessionId);
+      if (session.status === "open") session = await stripe.checkout.sessions.expire(entry.sessionId);
+      await settleSession(store, catalog, session, now());
+    }));
+    if (results.some(result => result.status === "rejected")) throw new Error("Sale checkout expiry needs a retry.");
+  }
+
+  return { handle, webhook, closeSaleCheckouts };
 }

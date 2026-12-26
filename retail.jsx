@@ -97,7 +97,7 @@ function TopNav({ mobile }) {
 }
 
 // ---------- Hero ----------
-function Hero({ mobile }) {
+function Hero({ mobile, sale }) {
   return (
     <section className={`hero retail-hero retail-hero--no-image ${mobile ? "hero--mobile" : ""}`}>
       <div className="hero__text">
@@ -109,9 +109,9 @@ function Hero({ mobile }) {
           <span className="hero__line" style={{ animationDelay: "0s", color: "rgb(13, 27, 62)" }}>Little things,</span>
           <span className="hero__line" style={{ animationDelay: "0.15s" }}>chosen with care.</span>
         </h1>
-        <p className="hero__lede">
+        {sale ? <RetailSaleNotice /> : <p className="hero__lede">
           A small shop tucked inside Areté with home goods, apothecary, skincare, books, cards, and gifts. We try to bring in things that feel a little less everywhere, though sometimes a good find is simply a good find.
-        </p>
+        </p>}
         <div className="hero__cta-row">
           <a href="#shop" className="btn btn--primary">
             <span>BROWSE THE COLLECTION</span>
@@ -213,13 +213,14 @@ function StickyBar() {
 
 // ---------- Page ----------
 function ServicePage({ mobile }) {
+  const shop = useRetailShop();
   return (
     <div className={`page ${mobile ? "page--mobile" : "page--desktop"}`}>
       <div className="grain" />
       <TopNav mobile={mobile} />
-      {RETAIL_PRODUCT_PAGE ? <ProductPage slug={RETAIL_PRODUCT_PAGE.slug} /> : <>
-      <Hero mobile={mobile} />
-      <RetailShop />
+      {RETAIL_PRODUCT_PAGE ? <ProductPage shop={shop} slug={RETAIL_PRODUCT_PAGE.slug} /> : <>
+      <Hero mobile={mobile} sale={shop.catalog.saleEndsAt} />
+      <RetailShop shop={shop} />
       <Curator mobile={mobile} />
       <Categories mobile={mobile} />
       <FinalCTA mobile={mobile} />

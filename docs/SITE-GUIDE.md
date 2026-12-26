@@ -30,6 +30,8 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 Scripts on one page share their top-level names. The retail page loads `retail-shop.jsx`, then `retail-product-page.jsx`, then `retail.jsx`. Only the first one declares `const { useState, useEffect } = React`. A test checks this order.
 
 ## The shop
+- The December 26 retail sale starts on publication and ends January 2, 2027 at midnight Eastern. `netlify/lib/shop-sale.mjs` supplies temporary unit prices on each customer request, including studio-only display ranges. Staff still see regular prices. The member code resumes when the sale ends. Shipping uses the discounted subtotal.
+- `retail-shop.jsx` displays both prices and refreshes open bags at the cutoff. Checkout checks the expected total and sends the discounted unit prices to Stripe. Receipts keep the paid amounts. `netlify/functions/shop-sale-end.mjs` closes unpaid sale sessions starting at 05:00 UTC January 2 and retries for 31 minutes. A confirmed expiry releases the reservation.
 - The product list is the JSON block `retail-catalog-data` inside `retail.html`. It is the only copy.
 - Several parts read it, each by a different key:
 

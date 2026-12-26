@@ -16,8 +16,23 @@ const retailMoney = (cents) => Number.isInteger(cents) && cents > 0
 const retailStockLabel = (variant, preview) => !preview && variant.stock > 0 ? "In stock" : variant.availability === "coming_soon" ? "Coming soon" : preview ? "Stock being checked" : "Out of stock";
 
 const retailProductLabel = (product, variant, preview) => product.purchaseMode === "studio_only" ? "Available in studio only" : retailStockLabel(variant, preview);
-const retailProductPrice = (product, variant) => product.priceRangeCents
-  ? `${retailMoney(product.priceRangeCents[0])}–${retailMoney(product.priceRangeCents[1])}` : retailMoney(variant.priceCents);
+function retailProductPrice(product, variant) {
+  const price = (range, cents) => range ? range.map(retailMoney).join("–") : retailMoney(cents);
+  const current = price(product.priceRangeCents, variant.priceCents);
+  if (!product.regularRangeCents && !variant.regularPriceCents) return current;
+  const regular = price(product.regularRangeCents, variant.regularPriceCents);
+  return <span className="retail-prices">
+    <s><span className="retail-sr">Regular price </span>{regular}</s>
+    <strong><span className="retail-sr">Sale price </span>{current}</strong>
+  </span>;
+}
+
+function RetailSaleNotice() {
+  return <div className="retail-sale" role="note">
+    <p><strong>30% off all retail through January 1.</strong>{" "}Online and in the studio. No code needed.</p>
+    <p>Studio hours · December 31, <span>10 AM to noon</span> · <span>Closed January 1</span></p>
+  </div>;
+}
 
 // Product pages (/shop/<slug>) carry this block; the shop page does not.
 const RETAIL_PRODUCT_PAGE = JSON.parse(document.getElementById("retail-product-page")?.textContent || "null");
@@ -113,10 +128,16 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
   useEffect(() => { if (pickupOnly) setFulfillment("pickup"); }, [pickupOnly]);
   const preview = !catalog.checkoutEnabled;
   const localSubtotal = items.reduce((sum, line) => sum + allVariants.get(line.variantId).variant.priceCents * line.quantity, 0);
+  const regularSubtotal = items.reduce((sum, line) => {
+    const { variant } = allVariants.get(line.variantId);
+    return sum + (variant.regularPriceCents ?? variant.priceCents) * line.quantity;
+  }, 0);
   const completeAddress = fulfillment === "shipping" && ["name", "street1", "city"].every((key) => address[key].trim()) && /^[A-Z]{2}$/.test(address.state) && /^[0-9]{5}(-[0-9]{4})?$/.test(address.zip) ? address : null;
   const destinationKey = completeAddress ? JSON.stringify(completeAddress) : "";
-  const quoteKey = JSON.stringify([bag, fulfillment, memberCode, destinationKey]);
-  const quote = quoteResult?.requestKey === quoteKey ? quoteResult : null;
+  const quoteKey = JSON.stringify([bag, fulfillment, memberCode, destinationKey, catalog.saleEndsAt]);
+  const latest = quoteResult?.requestKey === quoteKey ? quoteResult : null;
+  const pricesChanged = latest && (latest.saleEndsAt !== catalog.saleEndsAt || latest.subtotalCents !== localSubtotal);
+  const quote = pricesChanged ? null : latest;
   const policy = catalog.shippingPolicy || RETAIL_CATALOG.shippingPolicy;
   const merchandiseCents = quote?.merchandiseCents ?? localSubtotal;
   const shippingCents = quote?.shippingCents ?? (fulfillment === "pickup" || merchandiseCents >= policy.freeShippingMinimumCents ? 0 : policy.flatRateCents);
@@ -154,7 +175,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
     const controller = new AbortController(); checkoutController.current = controller;
     attempt.current ||= window.crypto.randomUUID();
     try {
-      const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, ...(fulfillment === "shipping" ? { address } : {}), attemptId: attempt.current }, controller.signal);
+      const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, ...(fulfillment === "shipping" ? { address } : {}), expectedMerchandiseCents: merchandiseCents, attemptId: attempt.current }, controller.signal);
       if (controller.signal.aborted) return;
       if (!/^https:\/\/checkout\.stripe\.com\//.test(result.url || "")) throw new Error("Checkout is temporarily unavailable.");
       window.location.assign(result.url);
@@ -170,7 +191,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
         const { product, variant } = allVariants.get(line.variantId);
         return <li key={line.variantId} className="shop-bag__item">
           <img src={variant.image} alt={`${product.name}${variant.name ? ` in ${variant.name}` : ""}`} width="96" height="96" />
-          <div><h3>{product.name}</h3>{variant.name && <p>{variant.name}</p>}<p>{retailMoney(variant.priceCents)}</p>
+          <div><h3>{product.name}</h3>{variant.name && <p>{variant.name}</p>}<p>{retailProductPrice(product, variant)}</p>
             <div className="shop-bag__item-actions"><div className="shop-quantity" role="group" aria-label={`Quantity for ${product.name}`}><button disabled={checkoutBusy || line.quantity <= 1} aria-label={`Decrease quantity of ${product.name}`} onClick={() => changeQuantity(line.variantId, -1)}>−</button><output aria-live="polite">{line.quantity}</output><button disabled={checkoutBusy || line.quantity >= (preview ? 20 : Math.min(20, variant.stock || 0))} aria-label={`Increase quantity of ${product.name}`} onClick={() => changeQuantity(line.variantId, 1)}>+</button></div><button className="shop-bag__remove" disabled={checkoutBusy} aria-label={`Remove ${product.name}`} onClick={() => setBag((current) => current.filter((item) => item.variantId !== line.variantId))}>Remove</button></div>
           </div>
         </li>;
@@ -192,9 +213,13 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
         <div className="shop-address__row"><label>City<input autoComplete="shipping address-level2" required maxLength="100" {...field("city")} /></label><label>State<input autoComplete="shipping address-level1" required minLength="2" maxLength="2" pattern="[A-Z]{2}" {...field("state")} /></label><label>ZIP code<input autoComplete="shipping postal-code" inputMode="numeric" required pattern="[0-9]{5}(-[0-9]{4})?" maxLength="10" {...field("zip")} /></label></div>
         </form>
       </>}
-      <form className="shop-code" onSubmit={(event) => { event.preventDefault(); setMemberCode(codeInput.trim()); }}><label htmlFor="shop-member-code">Have a discount code?</label><div><input id="shop-member-code" value={codeInput} disabled={checkoutBusy} onChange={(event) => setCodeInput(event.target.value)} maxLength="64" autoComplete="off" autoCapitalize="characters" /><button type="submit" disabled={!codeInput.trim() || checkoutBusy}>Apply</button></div>{memberCode && <button type="button" className="shop-code__remove" disabled={checkoutBusy} onClick={() => { setMemberCode(""); setCodeInput(""); }}>Remove code</button>}</form>
-      <div className="shop-bag__totals" aria-live="polite"><p><span>Items</span><strong>{retailMoney(quote?.subtotalCents ?? localSubtotal)}</strong></p>{quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{shippingCents === 0 ? "Free" : retailMoney(shippingCents)}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(totalBeforeTaxCents)}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.</p></div>
+      {!catalog.saleEndsAt && <form className="shop-code" onSubmit={(event) => { event.preventDefault(); setMemberCode(codeInput.trim()); }}><label htmlFor="shop-member-code">Have a discount code?</label><div><input id="shop-member-code" value={codeInput} disabled={checkoutBusy} onChange={(event) => setCodeInput(event.target.value)} maxLength="64" autoComplete="off" autoCapitalize="characters" /><button type="submit" disabled={!codeInput.trim() || checkoutBusy}>Apply</button></div>{memberCode && <button type="button" className="shop-code__remove" disabled={checkoutBusy} onClick={() => { setMemberCode(""); setCodeInput(""); }}>Remove code</button>}</form>}
+      <div className="shop-bag__totals" aria-live="polite">
+        <p><span>{catalog.saleEndsAt ? "Regular price" : "Items"}</span><strong>{retailMoney(regularSubtotal)}</strong></p>
+        {catalog.saleEndsAt && <p className="shop-bag__discount"><span>30% off retail</span><strong>−{retailMoney(regularSubtotal - localSubtotal)}</strong></p>}
+        {quote?.memberDiscount && <p className="shop-bag__discount"><span>Member discount · 10%</span><strong>−{retailMoney(quote.discountCents)}</strong></p>}<p><span>{fulfillment === "pickup" ? "Pickup" : "Shipping"}</span><strong>{shippingCents === 0 ? "Free" : retailMoney(shippingCents)}</strong></p><p className="shop-bag__total"><span>Before tax</span><strong>{retailMoney(totalBeforeTaxCents)}</strong></p><p className="shop-bag__tax-note">Tax is calculated at payment.</p></div>
       <ShopReturns />
+      {pricesChanged && <p role="alert" className="shop-bag__error">Prices have changed. Please refresh the shop to review your new total.</p>}
       {quoteError && <p role="alert" className="shop-bag__error">{quoteError}</p>}{checkoutError && <p role="alert" className="shop-bag__error">{checkoutError}</p>}
       <button className="shop-add shop-bag__checkout" disabled={preview || checkoutBusy || !quote || Boolean(quoteError)} onClick={checkout}>{preview ? "Checkout opens soon" : checkoutBusy ? "Opening secure payment…" : catalog.mode === "test" ? "Try test payment" : "Continue to payment"}</button>
     </>}
@@ -221,10 +246,31 @@ function useRetailShop() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal }).then((response) => response.ok ? response.json() : null).then((value) => { if (value?.products?.length) setCatalog(value); }).catch(() => {})
-      // On failure the saved catalogue stays: nothing can be added, and the page shows the studio phone.
-      .finally(() => { if (!controller.signal.aborted) setStockChecked(true); });
-    return () => controller.abort();
+    let timer;
+    async function refresh() {
+      try {
+        const response = await fetch("/.netlify/functions/shop?action=catalog", { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+        const value = response.ok && await response.json();
+        if (!value?.products?.length || controller.signal.aborted) return;
+        setCatalog(value);
+        if (value.saleEndsAt) {
+          // Use the shop clock, even if the customer's device is in another time zone.
+          timer = setTimeout(() => {
+            setCatalog(RETAIL_CATALOG);
+            setStockChecked(false);
+            refresh();
+          }, value.saleEndsAt - value.serverTime);
+        }
+      } catch {
+        // The saved catalogue has no live stock. Checkout still requires a fresh quote.
+      } finally {
+        if (!controller.signal.aborted) setStockChecked(true);
+      }
+    }
+    refresh();
+    const restore = event => { if (event.persisted) { clearTimeout(timer); refresh(); } };
+    window.addEventListener("pageshow", restore);
+    return () => { clearTimeout(timer); controller.abort(); window.removeEventListener("pageshow", restore); };
   }, []);
   useEffect(() => { try { window.localStorage.setItem("arete-retail-bag-v1", JSON.stringify(bag)); } catch {} }, [bag]);
   useEffect(() => { if (bagOpen && !bagDialog.current?.open) bagDialog.current?.showModal(); }, [bagOpen]);
@@ -247,8 +293,8 @@ function useRetailShop() {
   return { catalog, preview, stockChecked, bag, setBag, addToBag, bagButton, bagPanel };
 }
 
-function RetailShop() {
-  const { catalog, preview, setBag, addToBag, bagButton, bagPanel } = useRetailShop();
+function RetailShop({ shop }) {
+  const { catalog, preview, setBag, addToBag, bagButton, bagPanel } = shop;
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [orderMessage, setOrderMessage] = useState("");
@@ -266,7 +312,7 @@ function RetailShop() {
     if (!sessionId) return;
     const controller = new AbortController();
     shopRequest("status", { sessionId }, controller.signal).then((result) => {
-      if (result.paid) { setBag([]); setOrderMessage(`Thank you. Your payment is confirmed. Order reference: ${result.reference}. We’ll prepare your order within 3 business days.${result.fulfillment === "pickup" ? " Please wait for your pickup-ready email before visiting Areté." : " Shipping transit time is additional."}`); }
+      if (result.paid) { setBag([]); setOrderMessage(`Thank you. Your payment of ${retailMoney(result.totalCents)} is confirmed. Order reference: ${result.reference}. We’ll prepare your order within 3 business days.${result.fulfillment === "pickup" ? " Please wait for your pickup-ready email before visiting Areté." : " Shipping transit time is additional."}`); }
       else setOrderMessage("Your payment is still being confirmed. Please check your payment receipt before trying again.");
     }).catch((error) => { if (error.name !== "AbortError") setOrderMessage("We couldn’t confirm your payment here. Please check your Stripe receipt or contact Areté before paying again."); });
     return () => controller.abort();
@@ -276,7 +322,7 @@ function RetailShop() {
     <section className="retail-shop" id="shop" aria-labelledby="shop-title">
       <div className="retail-shop__intro">
         <div>
-          <p className="retail-shop__eyebrow">The latest little finds</p>
+          <p className="retail-shop__eyebrow">{catalog.saleEndsAt ? "30% off all retail through January 1" : "The latest little finds"}</p>
           <h2 id="shop-title">Something for <em>your everyday.</em></h2>
           <p className="retail-shop__lede">Small rituals, good gifts, and a few things you didn't know you needed. A first look at our newest collection.</p>
         </div>

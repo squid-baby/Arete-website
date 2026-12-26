@@ -56,13 +56,13 @@ export function quoteCart(body, catalog, env) {
     if (restricted) throw new ShopError(`${restricted.name} is pickup only. Choose pickup for this bag, or remove that item to have the rest shipped.`);
     if (body.address) shippingDestination(lines, body.address, catalog);
   }
-  const code = String(body.memberCode || "").trim().toUpperCase();
+  const code = catalog.saleEndsAt ? "" : String(body.memberCode || "").trim().toUpperCase();
   if (code.length > 64) throw new ShopError("Please check your discount code.");
   const memberDiscount = code ? equalSecret(code, String(env.SHOP_MEMBER_CODE || "").trim().toUpperCase()) : false;
   if (code && !memberDiscount) throw new ShopError("That discount code wasn’t recognized. Please check it and try again.");
   const subtotalCents = lines.reduce((sum, line) => sum + line.priceCents * line.quantity, 0);
   const discountCents = memberDiscount ? Math.round(subtotalCents / 10) : 0;
-  return { lines, subtotalCents, discountCents, memberDiscount, fulfillment: body.fulfillment, merchandiseCents: subtotalCents - discountCents };
+  return { lines, subtotalCents, discountCents, memberDiscount, saleEndsAt: catalog.saleEndsAt, fulfillment: body.fulfillment, merchandiseCents: subtotalCents - discountCents };
 }
 
 // Customer delivery fees are separate from the postage purchased at fulfillment.
@@ -189,7 +189,7 @@ export async function reserveStock(store, catalog, quote, attemptId, now = Date.
       if (!Number.isInteger(stock.available[line.variantId]) || stock.available[line.variantId] < line.quantity) throw new ShopError(`${line.name} no longer has that quantity available. Please update your bag.`, 409);
     }
     for (const line of quote.lines) stock.available[line.variantId] -= line.quantity;
-    const reservation = { hash, status: "reserved", lines: quote.lines, fulfillment: quote.fulfillment, subtotalCents: quote.subtotalCents, discountCents: quote.discountCents, shippingCents: quote.shipping?.amountCents || 0, shippingRateId: quote.shipping?.rateId || null, createdAt: now, expiresAt: Math.floor(now / 1000) + 31 * 60, sessionId: null };
+    const reservation = { hash, ...(quote.saleEndsAt && { saleEndsAt: quote.saleEndsAt }), status: "reserved", lines: quote.lines, fulfillment: quote.fulfillment, subtotalCents: quote.subtotalCents, discountCents: quote.discountCents, shippingCents: quote.shipping?.amountCents || 0, shippingRateId: quote.shipping?.rateId || null, createdAt: now, expiresAt: Math.floor(now / 1000) + 31 * 60, sessionId: null };
     stock.reservations[attemptId] = reservation;
     return reservation;
   });

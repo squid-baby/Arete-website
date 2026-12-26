@@ -420,3 +420,22 @@
   .shop-related { padding: 40px 20px 64px; }
   .shop-related__grid { gap: 16px; }
 }
+
+/* Seasonal retail offer */
+.retail-sale {
+  background: #eee9f3;
+  color: var(--ink);
+  padding: 16px 20px;
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.retail-sale strong { display: block; font-size: 1.15em; color: #514064; }
+.retail-sale p span { white-space: nowrap; }
+.retail-sale p + p { margin-top: 7px; font-size: 14px; }
+.retail-hero .retail-sale { max-width: 620px; margin: 24px auto; font-size: 18px; }
+.retail-prices { display: inline-flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.retail-prices s { color: #59627a; font-size: .88em; }
+.retail-prices strong { color: #59436e; font-weight: 700; }
+.retail-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
