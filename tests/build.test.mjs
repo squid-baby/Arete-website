@@ -150,6 +150,13 @@ test("the home page leads first-time guests from booking guidance to all six ser
   ]);
 });
 
+test("the homepage uses the studio name on the page and in its titles", () => {
+  const html = read(dist, "index.html");
+  assert.match(html, /<title>Float Tank, Sauna &amp; Massage \| Areté Wellness Studio \| Carrboro, NC<\/title>/);
+  assert.match(html, /<meta property="og:title" content="Areté Wellness Studio \| Carrboro, NC"/);
+  assert.match(html, /home-hero__eyebrow">Areté Wellness Studio · Carrboro, NC<\/p>/);
+});
+
 test("home page images have alt text and are small", () => {
   const home = read(root, "home.jsx");
   for (const [tag] of home.matchAll(/<img [^>]*>/g)) {
