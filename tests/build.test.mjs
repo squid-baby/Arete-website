@@ -132,6 +132,24 @@ test("every canonical page is in the sitemap, and noindex pages are not", () => 
   }
 });
 
+test("the home page leads first-time guests from booking guidance to all six services", () => {
+  const html = read(dist, "index.html");
+  assert.match(html, /<h1[^>]*>A quiet arrival\.<br\s*\/?\s*>A private room\.<br\s*\/?\s*><em>Time to yourself\.<\/em><\/h1>/);
+  assert.match(html, /href="https:\/\/www\.joinblvd\.com\/b\/[^"]+\/widget"[^>]*>Book your first visit/);
+  assert.match(html, /href="#first-visit"[^>]*>What to expect/);
+  const firstVisit = html.match(/<section[^>]*id="first-visit"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(firstVisit, "the homepage has a first-visit guide");
+  assert.match(firstVisit, /href="#services"[^>]*>Explore all services/);
+  const services = html.match(/<section[^>]*id="services"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(services, "the all-services link has a destination");
+  assert.deepEqual([...services.matchAll(/<h3 class="service-name">([^<]+)<\/h3>/g)].map((match) => match[1]), [
+    "Float Tank", "Infrared Sauna", "Contrast Therapy", "Massage", "Red Light Therapy", "Halotherapy"
+  ]);
+  assert.deepEqual([...services.matchAll(/href="([^"]+)" class="service-more"/g)].map((match) => match[1]), [
+    "float.html", "sauna.html", "/contrast-therapy", "/massage", "red_light.html", "halotherapy.html"
+  ]);
+});
+
 test("home page images have alt text and are small", () => {
   const home = read(root, "home.jsx");
   for (const [tag] of home.matchAll(/<img [^>]*>/g)) {

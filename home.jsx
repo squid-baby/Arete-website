@@ -72,7 +72,7 @@ const SERVICES = [
 },
 {
   id: "sauna",
-  href: "#sauna",
+  href: "sauna.html",
   bookHref: bookingLink("/cart/menu/Sauna | RLT | Halotherapy"),
   name: "Infrared Sauna",
   desc: "A private infrared sauna, a little quiet, and nowhere else you need to be for 15 or 30 minutes.",
@@ -92,7 +92,7 @@ const SERVICES = [
 },
 {
   id: "massage",
-  href: "#massage",
+  href: "/massage",
   bookHref: bookingLink("/cart/menu/Massage"),
   name: "Massage",
   desc: "Therapeutic bodywork tailored to you. Curated rest and recovery designed around your unique needs.",
@@ -102,7 +102,7 @@ const SERVICES = [
 },
 {
   id: "redlight",
-  href: "#redlight",
+  href: "red_light.html",
   bookHref: bookingLink("/cart/menu/Sauna | RLT | Halotherapy/s_0d2a9897-5a34-4693-9a94-a38682332343"),
   name: "Red Light Therapy",
   desc: "Full-spectrum red and near-infrared light. Accelerates healing, supports collagen and cellular energy, without heat or UV.",
@@ -112,7 +112,7 @@ const SERVICES = [
 },
 {
   id: "halo",
-  href: "#halo",
+  href: "halotherapy.html",
   bookHref: bookingLink("/cart/menu/Sauna | RLT | Halotherapy/s_92588d14-a197-45de-a8cd-68b4c6a1038f"),
   name: "Halotherapy",
   desc: "Dry salt air micronized into a therapeutic mist. Supports respiratory health, soothes skin, and quiets breath.",
@@ -258,21 +258,26 @@ function Hero() {
       </div>
 
       <div className="home-hero__content">
-        <p className="home-hero__eyebrow">ELEMENTAL WELLNESS · CARRBORO, NC</p>
+        <p className="home-hero__eyebrow">Areté Float + Wellness · Carrboro, NC</p>
         <h1 className="home-hero__title">
-          Step inside.<br />
-          <em>Come back to you.</em>
+          A quiet arrival.<br />
+          A private room.<br />
+          <em>Time to yourself.</em>
         </h1>
         <p className="home-hero__sub">
-          A wellness sanctuary in downtown Carrboro, NC, next to Chapel Hill. Float tanks, infrared sauna, contrast therapy, and massage, designed to help you let go and light up.
+          Our independently owned studio in downtown Carrboro offers float therapy, infrared sauna, contrast therapy, massage, red light therapy, and halotherapy.
         </p>
         <div className="home-hero__ctas">
-          <a href="https://aretefloattank.floathelm.com/store" target="_blank" rel="noopener noreferrer" className="btn-primary" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Book a Session</a>
-          <a href="#services" className="btn-ghost" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Explore Services</a>
+          <a href={BOULEVARD_WIDGET} target="_blank" rel="noopener noreferrer" className="btn-primary">
+            Book your first visit <span aria-hidden="true">→</span>
+          </a>
+          <a href="#first-visit" className="home-text-link">
+            What to expect <span aria-hidden="true">↓</span>
+          </a>
         </div>
       </div>
 
-      <div className="home-hero__visual home-hero__visual--house" aria-hidden="true">
+      <div className="home-hero__visual home-hero__visual--house">
         <img src="assets/home-hero-house-cutaway.webp" alt="Illustrated cutaway of the Areté house in Carrboro at night, showing the float room, sauna, cold plunge, massage room and retail room" width="1400" height="788" className="home-hero__house-image" />
       </div>
 
@@ -280,17 +285,41 @@ function Hero() {
 
 }
 
+function FirstVisit() {
+  return (
+    <section className="home-first-visit" id="first-visit" aria-labelledby="first-visit-title">
+      <div className="home-first-visit__inner">
+        <h2 className="section__title" id="first-visit-title">What your first visit feels like</h2>
+        <ol className="home-first-visit__steps" role="list">
+          <li>
+            <h3>Come in and settle</h3>
+            <p>Arrive 5–10 minutes early. We’ll welcome you and show you where to go.</p>
+          </li>
+          <li>
+            <h3>Make yourself at home</h3>
+            <p>We’ll walk you through your session and give you privacy to get comfortable.</p>
+          </li>
+          <li>
+            <h3>Take your time</h3>
+            <p>We set aside extra time for the walkthrough and changing, so you get every minute you book.</p>
+          </li>
+        </ol>
+        <a href="#services" className="home-text-link">
+          Explore all services <span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function Services() {
   return (
-    <section className="section" id="services" style={{ padding: "80px 24px" }}>
-      <div className="section__header reveal">
-        <p className="section__eyebrow">What we offer</p>
-        <h2 className="section__title">
-          Experiences designed<br /><em>for restoration</em>
-        </h2>
+    <section className="section home-services" id="services" aria-labelledby="home-services-title">
+      <div className="section__header">
+        <h2 className="section__title" id="home-services-title">Our services</h2>
       </div>
 
-      <div className="services-grid reveal">
+      <div className="services-grid">
         {SERVICES.map((s) => {
           const linked = !!s.href;
           return (
@@ -617,8 +646,9 @@ function App() {
   return (
     <>
       <Nav mobile={isMobile} />
-      <main>
+      <main className="home-main">
         <Hero />
+        <FirstVisit />
         <Services />
         <EmailStrip />
         <Experience />
