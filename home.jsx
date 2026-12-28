@@ -258,7 +258,7 @@ function Hero() {
       </div>
 
       <div className="home-hero__content">
-        <p className="home-hero__eyebrow">Areté Float + Wellness · Carrboro, NC</p>
+        <p className="home-hero__eyebrow">Areté Wellness Studio · Carrboro, NC</p>
         <h1 className="home-hero__title">
           A quiet arrival.<br />
           A private room.<br />
