@@ -12,7 +12,7 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  included_files = ["retail.html", "shop-shipping.json", "shop-tax.json", "shop-archive.json", "docs/SHOP-AGENT-GUIDE.md"]
+  included_files = ["retail.html", "shop-shipping.json", "shop-tax.json", "shop-archive.json", "docs/SHOP-AGENT-GUIDE.md", "docs/OWNERS-GUIDE.md"]
 
 # ---- Security & SEO headers -----------------------------------------------
 # Address gaps flagged in the floatarete.com SEO audit
@@ -32,6 +32,13 @@
 # The private staff page is never listed by search engines.
 [[headers]]
   for = "/admin*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+# The private owners page: the same rule.
+[[headers]]
+  for = "/owners*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "no-store"

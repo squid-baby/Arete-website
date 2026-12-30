@@ -1,0 +1,107 @@
+/* Owners page (owners.html). Colors, buttons, fields, sign-in and the side
+   sheet come from admin.css; this file only adds the round-up's own parts. */
+main.round{max-width:1040px;display:grid;gap:36px}
+main.round>section{display:grid;gap:14px}
+.round h2{font-size:28px;line-height:1.1}
+.weekbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.weekbar h1{font-size:clamp(30px,4vw,42px);line-height:1.05}
+.weekbar p{margin:4px 0 0;color:var(--mute)}
+.arrows{display:flex;gap:8px;align-items:center}
+.arrows .pill{min-width:44px;font-size:18px;padding:0 12px}
+.arrows .pill:disabled{opacity:.4;cursor:default}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px}
+.lead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px}
+
+.bar .signout{margin-left:0}
+.btn{white-space:nowrap}
+
+/* where we stand */
+.stand{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.stand .panel{display:grid;gap:10px;align-content:start}
+.big{font-size:clamp(48px,7vw,68px);line-height:1;letter-spacing:-.02em}
+.mid{font-size:34px;line-height:1.1}
+.cap{color:var(--mute);font-size:15px;margin:0}
+.meter{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--lilac)}
+.verdict{display:flex;gap:8px;align-items:baseline;margin:0}
+.verdict::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.verdict.good::before{background:var(--ok)}
+.verdict.low::before{background:var(--bad)}
+.flag{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:10px 14px;margin:0;font-size:15px}
+
+/* chart */
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--mute);font-size:13px;font-family:inherit}
+.chart .val{fill:var(--ink);font-size:14px}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .base{stroke:var(--field);stroke-width:1}
+.chart .need{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
+.chart .bar{fill:var(--lilac);opacity:.45}
+.chart .now .bar{opacity:1}
+.chart .now .wk{fill:var(--ink)}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart g:hover .bar,.chart g:focus .bar{opacity:.8}
+.chart g:focus{outline:none}
+.chart g:focus-visible .hit{stroke:var(--lilac);stroke-width:2}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.4;white-space:nowrap;transform:translate(-50%,-100%);z-index:3}
+.scroll{overflow-x:auto}
+table.weeks{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.weeks th,.weeks td{padding:8px 12px 8px 0;text-align:right;border-top:1px solid var(--line);white-space:nowrap;font-weight:400}
+.weeks thead th{color:var(--mute);border:0}
+.weeks th:first-child{text-align:left}
+
+/* inputs and outputs */
+.stack{display:grid;gap:14px}
+.io{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.io h3{font-size:22px}
+.list{margin:8px 0 0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:4px 14px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list b{font-weight:400;font-size:19px;text-align:right;font-variant-numeric:tabular-nums}
+.list .was{color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
+.list .sum{border-top:1px solid var(--field)}
+.list .none{color:var(--mute);font-size:15px}
+
+/* to-dos */
+.todos{padding:0}
+.todo{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;align-items:center;gap:0 8px;padding:6px 12px;border-top:1px solid var(--line);min-height:56px}
+.todo:first-child{border-top:0}
+.todo input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:var(--lilac)}
+.todo label{overflow-wrap:anywhere;cursor:pointer}
+.todo .due{color:var(--mute);font-size:14px;display:block}
+.todo .late{color:var(--bad)}
+.todo.done label{color:var(--mute);text-decoration:line-through}
+.todo .x{border:0;background:none;color:var(--mute);width:44px;height:44px;font-size:20px;border-radius:8px}
+.todo .x:hover{background:var(--soft);color:var(--ink)}
+.whose{font-size:14px;border-radius:99px;padding:2px 12px;background:var(--soft);white-space:nowrap}
+.addtodo{display:grid;grid-template-columns:minmax(0,1fr) 120px 160px auto;gap:8px;align-items:start}
+.addtodo textarea{min-height:44px;height:44px;resize:vertical;field-sizing:content;max-height:240px}
+
+/* notes */
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.notes textarea{min-height:130px;resize:vertical}
+.finish{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+/* the numbers sheet */
+.fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
+.fieldset legend{font-family:LeJour,Georgia,serif;font-size:22px;padding:0;margin-bottom:10px}
+.nf{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 14px;align-items:center}
+.nf small{color:var(--mute);display:block;font-size:14px;line-height:1.35}
+.nf .in{text-align:right}
+.nf.filled .in{border-color:var(--lilac);background:var(--soft)}
+.nf .err{grid-column:1/-1;color:var(--bad);font-size:14px}
+.drop{border:1px dashed var(--field);border-radius:12px;padding:16px;display:grid;gap:10px}
+.drop.over{background:var(--soft)}
+.drop textarea{min-height:88px;font-size:15px}
+.drop .tools{justify-content:flex-start}
+.found{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.sheetfoot{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;margin-top:auto}
+@media(max-width:760px){
+  .stand,.io,.notes{grid-template-columns:minmax(0,1fr)}
+  .addtodo{grid-template-columns:1fr 1fr}.addtodo textarea,.addtodo .btn{grid-column:1/-1}
+  .panel{padding:16px}.todos{padding:0}
+  .list li{grid-template-columns:minmax(0,1fr) auto 84px;gap:4px 10px}
+  main.round{gap:30px}
+}
+@media(max-width:420px){.nf{grid-template-columns:minmax(0,1fr) 124px}}
