@@ -19,6 +19,9 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Staff page `/admin`: orders, products, stock | `admin.html`, `admin.js`, `admin.css` |
 | Every staff and agent job (one list of tools) | `netlify/lib/shop-admin.mjs` |
 | Staff door (password) and agent door (MCP, agent key) | `netlify/lib/shop-admin-http.mjs`, `netlify/lib/shop-mcp.mjs`, sign-in in `shop-auth.mjs` |
+| Owners page `/owners`: weekly numbers, to-dos, round-up | `owners.html`, `owners.js`, `owners-chart.js`, `owners.css` (shares `admin.css`) |
+| Owners jobs / sums / Boulevard report reader / list of numbers | `netlify/lib/owners-tools.mjs` / `owners-summary.mjs` / `boulevard-report.mjs` / `owners-metrics.mjs` |
+| Owners doors: own password and agent key, separate from staff | `netlify/lib/owners-doors.mjs`, guide in `docs/OWNERS-GUIDE.md` |
 | Product edits: checks and shop rules / save queue / GitHub | `shop-catalog-edit.mjs` / `shop-drafts.mjs` / `shop-github.mjs` |
 | Stock math (online = Boulevard count − 1) | `netlify/lib/shop-core.mjs` |
 | Private storage (Netlify Blobs), opened fresh for every action. Never keep a store between calls: its pass expires. | `netlify/lib/shop-store.mjs` |
@@ -48,6 +51,7 @@ Scripts on one page share their top-level names. The retail page loads `retail-s
 - **Stock:** Boulevard's count is the true count. Online count = Boulevard count − 1, minus units in a checkout, minus paid online sales not yet entered in Boulevard. Jen can choose "sell the last one online too" per option. Counts are in Netlify Blobs (`inventory`), never in the code. Staff change them on `/admin`; agents use `set_stock`.
 - **Staff page and agent door.** `/admin` (one staff password, 12-hour HttpOnly cookie) and the MCP address `/.netlify/functions/shop-mcp` (agent key) call the same tools in `shop-admin.mjs`, so the rules live in one place. A tool for staff only is marked `staffOnly`.
 - **Product edits from `/admin` or agents** save at once to a queue in Netlify Blobs. Two quiet minutes later, the scheduled function `shop-publish` (every minute, live site only) commits them to `main` on GitHub in one commit, and Netlify rebuilds. Each edit is applied again to the newest files, so hand edits in between are kept. Needs `SHOP_GITHUB_TOKEN`. Taken-out products move to `shop-archive.json`, so their IDs and web addresses are never reused.
+- **Owners page.** `/owners` has its own password, agent key and private storage (`arete-owners-live`). This repository is public: never write a real amount, target or goal in it. `admin.css` styles both private pages, so check both after you change it.
 - The product list block is written in one fixed format (`serializeCatalog` in `shop-catalog-edit.mjs`): 2-space JSON. Keep that format when you edit it by hand, so the next saved edit changes only its own lines.
 - Checkout settings are in Netlify's private settings, not in the code. `docs/SHOP-HANDOFF.md` holds setup history. Parts of it are out of date: check the code before you trust it.
 
@@ -66,7 +70,7 @@ npm install                   # once: installs the tools the build and tests nee
 npm run build                 # makes dist/
 node scripts/preview-shop.mjs # starts the preview
 ```
-Open `http://127.0.0.1:8765/admin` for the staff page (password `preview-only`; sample orders and counts in memory, nothing real changes, no email is sent, and "going live" is acted out in memory). Open `http://127.0.0.1:8765/retail.html#shop`, or a product page such as `http://127.0.0.1:8765/shop/fresh-catch-eye-patches`. The preview follows the `200` rules in `_redirects`, serves React from `node_modules`, and never takes payments. Stock shows as "Stock being checked", because the preview has no stock record. To stop the preview, press Ctrl+C.
+Open `http://127.0.0.1:8765/admin` for the staff page (password `preview-only`; sample orders and counts in memory, nothing real changes, no email is sent, and "going live" is acted out in memory). Open `http://127.0.0.1:8765/owners` for the owners page (same password, made-up numbers). Open `http://127.0.0.1:8765/retail.html#shop`, or a product page such as `http://127.0.0.1:8765/shop/fresh-catch-eye-patches`. The preview follows the `200` rules in `_redirects`, serves React from `node_modules`, and never takes payments. Stock shows as "Stock being checked", because the preview has no stock record. To stop the preview, press Ctrl+C.
 
 ## Checks
 - `node --test` runs every check. It must pass before you publish.

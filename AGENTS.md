@@ -73,6 +73,9 @@ Never say a check passed if you did not run it.
 - Never change a slug, a product `"id"` or an option `"id"` after the product is live. Links, stock, tax and shipping records use them.
 - A product with several options (colors, sizes) is one product with several variants. Each option can be linked with `?option=<option name in lowercase, spaces as dashes>`, for example `/shop/nodpod-weighted-sleep-mask?option=elephant`.
 
+## Owners page
+- `/owners` holds the owners' private weekly numbers. Read **[docs/OWNERS-GUIDE.md](docs/OWNERS-GUIDE.md)** first. This repository is public: never put a real amount, target or goal in it.
+
 ## Things to avoid
 - Never leave a task half-done. If you can't complete it cleanly, explain why in simple terms.
 - Don't use words like "diff", "commit", "branch", "deploy", or "pipeline" without explaining what they mean.

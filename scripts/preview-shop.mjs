@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { createShopService, loadCatalog } from "../netlify/lib/shop-service.mjs";
 import { staticFiles } from "./preview-server.mjs";
 import { previewAdmin, PREVIEW_PASSWORD, PREVIEW_AGENT_KEY } from "./preview-admin.mjs";
+import { previewOwners, PREVIEW_OWNERS_PASSWORD } from "./preview-owners.mjs";
+import { handleOwnersPage, handleOwnersMcp } from "../netlify/lib/owners-doors.mjs";
 import { handleAdminRequest } from "../netlify/lib/shop-admin-http.mjs";
 import { handleMcpRequest } from "../netlify/lib/shop-mcp.mjs";
 
@@ -20,22 +22,30 @@ const catalog = await loadCatalog(root);
 const store = { getWithMetadata: async () => null };
 const service = createShopService({ catalog, store, preview: true, env: { SHOP_ORIGIN: origin, SHOP_MEMBER_CODE: process.env.SHOP_MEMBER_CODE } });
 const admin = await previewAdmin({ root, origin });
+const owners = await previewOwners({ root, origin });
+// The private pages and agent doors, by function name.
+const doors = {
+  "shop-admin": (request) => handleAdminRequest(request, { admin, env: admin.env }),
+  "shop-mcp": (request) => handleMcpRequest(request, { admin, env: admin.env }),
+  owners: (request) => handleOwnersPage(request, owners),
+  "owners-mcp": (request) => handleOwnersMcp(request, owners),
+};
 const serveFile = staticFiles({ publicRoot, modulesRoot: resolve(root, "node_modules"), redirects: await readFile(resolve(root, "_redirects"), "utf8") });
 
 createServer(async (incoming, outgoing) => {
   try {
     const url = new URL(incoming.url, origin);
     if (url.pathname.startsWith("/.netlify/functions/")) {
+      const door = doors[url.pathname.split("/").pop()];
       const chunks = []; let bytes = 0;
       for await (const chunk of incoming) {
         bytes += chunk.length;
-        if (bytes > (url.pathname === "/.netlify/functions/shop-admin" || url.pathname === "/.netlify/functions/shop-mcp" ? 5_000_000 : 20000)) { outgoing.writeHead(413); outgoing.end("Request too large"); return; }
+        if (bytes > (door ? 5_000_000 : 20000)) { outgoing.writeHead(413); outgoing.end("Request too large"); return; }
         chunks.push(chunk);
       }
-      const door = { "/.netlify/functions/shop-admin": handleAdminRequest, "/.netlify/functions/shop-mcp": handleMcpRequest }[url.pathname];
       if (door) {
         const request = new Request(url, { method: incoming.method, headers: incoming.headers, ...(!["GET", "HEAD"].includes(incoming.method) ? { body: Buffer.concat(chunks) } : {}) });
-        const response = await door(request, { admin, env: admin.env });
+        const response = await door(request);
         outgoing.writeHead(response.status, Object.fromEntries(response.headers));
         outgoing.end(Buffer.from(await response.arrayBuffer()));
         return;
@@ -58,6 +68,7 @@ createServer(async (incoming, outgoing) => {
 }).listen(port, "127.0.0.1", () => {
   console.log(`Shop preview: ${origin}/retail.html#shop (payments disabled)`);
   console.log(`Staff page: ${origin}/admin (password: ${PREVIEW_PASSWORD}, sample data only)`);
+  console.log(`Owners page: ${origin}/owners (password: ${PREVIEW_OWNERS_PASSWORD}, sample data only)`);
   console.log(`Agent door (MCP): ${origin}/.netlify/functions/shop-mcp (key: ${PREVIEW_AGENT_KEY})`);
   const first = catalog.products[0];
   if (first) console.log(`Product page example: ${origin}/shop/${first.slug}`);
