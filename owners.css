@@ -104,4 +104,5 @@ table.weeks{border-collapse:collapse;width:100%;font-size:15px;font-variant-nume
   .list li{grid-template-columns:minmax(0,1fr) auto 84px;gap:4px 10px}
   main.round{gap:30px}
 }
+@media(max-width:480px){.bar{gap:4px}.bar .brand{font-size:19px}.bar .lnk{padding:0 6px}}
 @media(max-width:420px){.nf{grid-template-columns:minmax(0,1fr) 124px}}
