@@ -1,3 +1,251 @@
 {
-  "products": []
+  "products": [
+    {
+      "id": "a1691d51b0ef",
+      "slug": "sky-lace-ruffle-scrunchie-set-of-3",
+      "brand": "Sessori",
+      "name": "Sky Lace Ruffle Scrunchie set of 3",
+      "description": "A charming 3-piece scrunchie set featuring soft sky-blue tones in three unique designs.\nThis set includes a delicate lace-trim scrunchie, a pleated ruffle scrunchie, and a classic striped scrunchie, offering versatile styling options for both casual and romantic looks.\n\nFabric, Band",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "7eac2de2f25d66",
+          "name": "",
+          "sku": "ENHR001-SET",
+          "image": "assets/shop/b9dd6d988820cb88.jpg",
+          "priceCents": 850,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:33:49.486Z"
+    },
+    {
+      "id": "7c007a34bfdf",
+      "slug": "noir-romance-lace-scrunchie-set-of-3",
+      "brand": "Sessori",
+      "name": "Noir Romance Lace Scrunchie Set of 3",
+      "description": "A chic trio of lace-trimmed scrunchies featuring classic polka dots, sheer black lace, and soft ivory chiffon with black edging. Designed to add effortless elegance to everyday hairstyles, this versatile set transitions seamlessly from daytime casual to evening glam. Gentle on hair with a comfortable hold, perfect for ponytails, buns, or wearing on your wrist as a stylish accessory.\n\n• Fabric, Band",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "bf8db7e4395ecb",
+          "name": "",
+          "sku": "ENHR002-SET",
+          "image": "assets/shop/ee6e2537396686cd.jpg",
+          "priceCents": 1050,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:33:51.997Z"
+    },
+    {
+      "id": "6730f1f93730",
+      "slug": "horsebit-scarf-bangle-bracelet",
+      "brand": "Sessori",
+      "name": "Horsebit Scarf Bangle Bracelet",
+      "description": "Please note: Scarf patterns and colors may vary slightly due to fabric placement, making each piece one of a kind.\n\nA modern twist on an equestrian-inspired classic, this Horse Bit Scarf Bangle features a polished horse bit accent paired with a soft printed scarf wrapped around a flexible metal band. The elegant scarf detail adds a sophisticated pop of color and texture, making it the perfect statement bracelet for both everyday wear and special occasions.\n\nDesigned with a comfortable stretch fit, this versatile bangle effortlessly complements casual and elevated looks alike.\n\n• Polished horse bit hardware\n• Printed scarf-wrapped flexible bangle\n• Comfortable stretch fit\n• Lightweight and easy to style\n• Perfect for everyday wear or layering with your favorite bracelets\n• Inner diameter: 2.25\"\n• Band width: 10 mm\n• Accent size: 17 × 29 mm\n• Materials: Steel, Zinc, Polyester\n• Colors: Green, Ivory, Brown, Orange, Olive, Blue, Multi",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "3af89c2c0eeae5",
+          "name": "Ivory",
+          "sku": "ENBR713-IVY",
+          "image": "assets/shop/a11ac7030c5eb0a6.jpg",
+          "priceCents": 1450,
+          "stock": null,
+          "availability": "unconfirmed"
+        },
+        {
+          "id": "675d4696d0784c",
+          "name": "Multi",
+          "sku": "ENBR713-MLT",
+          "image": "assets/shop/d4bcded4a7380c3b.jpg",
+          "priceCents": 1450,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:33:56.020Z"
+    },
+    {
+      "id": "b1ec3168cea7",
+      "slug": "iridescent-fish-pearl-loop-coastal-bag-charm",
+      "brand": "Sessori",
+      "name": "Iridescent Fish Pearl Loop Coastal Bag Charm",
+      "description": "A dreamy seaside-inspired bag charm featuring a shiny iridescent fish, glowing resin drop, heart accent, and pearl-beaded loop.\n\nMaterial: Zinc, Brass, Acrylic Pearl, Recon\n\nSize: 27*112.5MM",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "5923658eab4a8e",
+          "name": "Light Blue",
+          "sku": "DJBC007-GLBE",
+          "image": "assets/shop/995f9791eb4ff4aa.jpg",
+          "priceCents": 1500,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:33:58.400Z"
+    },
+    {
+      "id": "15736f3b96e5",
+      "slug": "leather-leopard-rope-knot-dangle-bag-charm",
+      "brand": "Sessori",
+      "name": "Leather Leopard Rope Knot Dangle Bag Charm",
+      "description": "Designed with sculptural intent, this bag charm features knotted rope loops, a structured bow, and dangling mixed-shape accents—from a carved bead to a heart and floral charm. \n\nMaterial: Zinc, Steel, Acrylic, Resin, Bead, Leather\n\nSize: 75*123mm",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "f872e363537651",
+          "name": "",
+          "sku": "DJBC008-BR",
+          "image": "assets/shop/f87858490558beb1.jpg",
+          "priceCents": 1500,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:00.876Z"
+    },
+    {
+      "id": "ca4716438b64",
+      "slug": "tennis-open-gameday-love-match-bag-charm-key-chain",
+      "brand": "Sessori",
+      "name": "Tennis Open Gameday Love Match Bag Charm Key Chain",
+      "description": "Game, set, charm! This cute tennis bag charm comes with a mini racket, fuzzy green ball, pearl bow, and neon cord, perfect for sporty girlies.\n\nMaterial: Zinc, Steel, Acrylic, Thread, Seed Bead\n\nSize: 40*110mm",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "631eab7a9a8109",
+          "name": "",
+          "sku": "BEBC163-GG",
+          "image": "assets/shop/f52eb03c2bfc682f.jpg",
+          "priceCents": 1500,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:03.174Z"
+    },
+    {
+      "id": "a54102874eb6",
+      "slug": "adjustable-organic-pebble-scarf-necklace",
+      "brand": "Sessori",
+      "name": "Adjustable Organic Pebble Scarf Necklace",
+      "description": "Elevate your look with the Adjustable Organic Pebble Scarf Necklace, featuring a silky printed scarf accented with a sculptural gold-tone pebble slider. The pebble accent slides up and down, allowing you to easily adjust the length and styling to create your desired look.\n\nWear it higher at the neckline for a polished scarf-tie look or slide it lower for a longer, more relaxed silhouette. A versatile statement accessory that combines the softness of a scarf with a modern jewelry-inspired finish.\n\nDetails: 15\" + 4\" · 13\" scarf tails · 35 × 37mm adjustable pebble slider · Polyester, zinc, brass & steel · Available in Ivory, Light Blue, Multi Navy, Olive & Orange.\n\n\n\nPlease Note: Due to the nature of the printed fabric, color and pattern placement may vary slightly from piece to piece, making each scarf unique.",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "24e8f2a0b2ab50",
+          "name": "Multi Navy",
+          "sku": "ENNK259-MNV",
+          "image": "assets/shop/1181c4243f1ae3d4.jpg",
+          "priceCents": 1700,
+          "stock": null,
+          "availability": "unconfirmed"
+        },
+        {
+          "id": "4f3def98f2b173",
+          "name": "Olive",
+          "sku": "ENNK259-OLV",
+          "image": "assets/shop/b1c6bf0647c0a1fa.jpg",
+          "priceCents": 1700,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:09.001Z"
+    },
+    {
+      "id": "771ed1118009",
+      "slug": "polka-lace-ruffle-scrunchie-duo-set",
+      "brand": "Sessori",
+      "name": "Polka Lace Ruffle Scrunchie Duo Set",
+      "description": "A romantic 2-piece scrunchie set featuring delicate polka-dot chiffon and soft lace-trimmed ruffles. Designed to add effortless elegance to everyday hairstyles, this duo blends feminine charm with comfortable all-day hold.\n\nPerfect for ponytails, half-ups, or worn on the wrist as a chic accessory.\n\nFabric, Band",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "166079ea9d60e9",
+          "name": "",
+          "sku": "ENHR003-SET",
+          "image": "assets/shop/d0e3b24e01335eeb.jpg",
+          "priceCents": 650,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:11.512Z"
+    },
+    {
+      "id": "7d1fbef0d213",
+      "slug": "gameday-rally-time-pickleball-bag-charm",
+      "brand": "Sessori",
+      "name": "Gameday Rally Time Pickleball Bag Charm",
+      "description": "Serve up some pink power! With a mini paddle, bubble-textured ball, pearl bow, and pastel cord, this charm is a pickleball cutie’s must-have.\n\nMaterial: Zinc, Steel, Acrylic, Thread, Seed Bead\n\nSize: 40*110mm",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "454d48fce9b5ed",
+          "name": "",
+          "sku": "BEBC166-GP",
+          "image": "assets/shop/95d7e1c088684d10.jpg",
+          "priceCents": 1350,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:13.666Z"
+    },
+    {
+      "id": "019572e808b0",
+      "slug": "ceramic-bead-and-bow-earrings-set-of-10",
+      "brand": "Sessori",
+      "name": "Ceramic Bead and Bow Earrings Set of 10",
+      "description": "Material: Zinc, Steel, Acrylic, Ceramic, Glass\n\nSize: 3*25mm, 3/5mm, 6/8mm, 1.5/2/3mm",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "7ea11a70dfe7c9",
+          "name": "Pink",
+          "sku": "DJERS024-GP",
+          "image": "assets/shop/35484ff57503d8f9.jpg",
+          "priceCents": 2000,
+          "stock": null,
+          "availability": "unconfirmed"
+        },
+        {
+          "id": "9b3cd8842da37c",
+          "name": "Blue",
+          "sku": "DJERS024-GB",
+          "image": "assets/shop/50a5efce37e58373.jpg",
+          "priceCents": 2000,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:15.879Z"
+    },
+    {
+      "id": "7061e0a13346",
+      "slug": "horse-bit-silk-scarf-chocker-necklace",
+      "brand": "Sessori",
+      "name": "Horse Bit Silk Scarf Chocker Necklace",
+      "description": "Please note: Scarf patterns and colors may vary slightly due to fabric placement, making each piece one of a kind.\n\nElevate your everyday look with this elegant Horse Bit Scarf Choker, featuring a silky printed scarf paired with a polished horse bit connector for a refined equestrian-inspired finish. The lightweight scarf drapes beautifully around the neck, making it the perfect statement piece to wear alone or layered with your favorite necklaces. An adjustable extender ensures a comfortable fit for any occasion.\n\n• Equestrian-inspired horse bit hardware\n• Soft printed polyester scarf\n• Adjustable length for a customized fit\n• Lightweight and comfortable for all-day wear\n• Perfect for everyday styling, vacations, and special occasions\n• Length: 14\" + 4\" extender (adjustable)\n• Accent size: 27 × 78 mm\n• Materials: Zinc, Brass, Steel, Polyester\n• Colors: Green, Ivory, Brown, Orange, Blue, Olive, Multi",
+      "category": "Accessories",
+      "variants": [
+        {
+          "id": "3b2f5052721ad3",
+          "name": "Green",
+          "sku": "ENBR117-GRN",
+          "image": "assets/shop/99cb3d06b022059c.jpg",
+          "priceCents": 1450,
+          "stock": null,
+          "availability": "unconfirmed"
+        }
+      ],
+      "archivedAt": "2026-12-30T15:34:18.448Z"
+    }
+  ]
 }
