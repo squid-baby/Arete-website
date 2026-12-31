@@ -16,14 +16,15 @@
     return `<span class="journey-delta ${up ? "good" : "low"}" aria-label="${up ? "Up" : "Down"} from last week ${label}">${label}</span>`;
   }
 
-  function stepsList(values, steps) {
+  function stepsList(values, steps, showDropOff = false) {
     const rows = steps.map(([key, label], index) => {
       const value = values?.[key];
       const previous = index ? values?.[steps[index - 1][0]] : undefined;
       const advanced = fraction(value, previous);
       const portion = fraction(value, values?.[steps[0][0]]);
       return `<li><span>${label}</span><strong>${number(value)}</strong>${portion === null ? "" : `<span class="journey-meter" aria-hidden="true"><i style="--value:${portion * 100}%"></i></span>`}
-        ${advanced === null ? "" : `<small>${percent(advanced * 100)} continued</small>`}</li>`;
+        ${advanced === null ? "" : showDropOff ? `<small>${number(previous - value)} stopped before this step (${percent((previous - value) / previous * 100)})</small>` :
+          `<small>${percent(advanced * 100)} continued</small>`}</li>`;
     });
     return `<ol class="journey-steps">${rows.join("")}</ol>`;
   }
@@ -70,6 +71,27 @@
     return `<div class="scroll"><table class="weeks journey-services"><thead><tr><th>Service</th><th>Views</th><th>Book clicks</th><th>Booked</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   }
 
+  function bookingButtonReport(buttons, current, prior, esc) {
+    const journeySteps = [["clicked", "People who clicked"], ["continued", "Continued to Boulevard"],
+      ["checkout", "Reached Boulevard checkout"], ["confirmed", "Matched Boulevard confirmations"]];
+    const cards = Object.entries(buttons).map(([id, { name, path }]) => {
+      const values = current?.[id];
+      const previous = prior?.[id];
+      const bookingChange = weekChange(values?.path?.confirmed, previous?.path?.confirmed);
+      return `<article class="panel path-card">
+        <div class="path-heading"><h4><a href="${esc(path)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a></h4></div>
+        <div class="journey-visits"><strong>${number(values?.clicks)}</strong><span>button clicks</span>${weekChange(values?.clicks, previous?.clicks)}</div>
+        ${stepsList(values?.path, journeySteps, true)}
+        ${bookingChange ? `<p class="cap path-note">Bookings vs. last week ${bookingChange}</p>` : ""}
+      </article>`;
+    });
+    return `<section class="booking-buttons" id="booking-buttons" aria-labelledby="booking-buttons-heading">
+      <div class="path-heading"><h3 id="booking-buttons-heading">Booking buttons by service</h3></div>
+      <p class="cap path-note">Clicks can repeat. The steps count people Analytics followed in order, with up to 30 minutes between steps. A confirmation must include the selected service. Sauna + Red Light requires both items. A dash means the measure could not be verified.</p>
+      <div class="booking-buttons-grid">${cards.join("")}</div>
+    </section>`;
+  }
+
   function dropText(from, to) {
     if (!Number.isFinite(from) || !Number.isFinite(to)) return number(undefined);
     const lost = from - to;
@@ -110,6 +132,7 @@
           latest && latest !== week ? `<button type="button" class="btn ghost" data-report-week="${esc(latest)}">See the latest website report</button>` : ""}
         ${Number.isFinite(appointments) ? `<div class="journey-visits"><strong>${number(appointments)}</strong><span>studio appointments</span>${weekChange(appointments, priorAppointments)}</div>` : ""}
       </div></header>
+      ${data.bookingButtons ? bookingButtonReport(data.bookingButtons, journey?.bookingButtons, earlier?.journey?.bookingButtons, esc) : ""}
       <div class="journey-grid">
       <article class="panel journey-pages"><div class="path-heading"><h3>Most viewed services</h3><span class="journey-chip">Compared with last week</span></div>
         ${servicesTable(data.servicePages || {}, journey?.services, earlier?.journey?.services, esc)}

@@ -22,7 +22,7 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Owners page `/owners`: weekly numbers, to-dos, round-up | `owners.html`, `owners.js`, `owners-chart.js`, `owners.css` (shares `admin.css`) |
 | Owners weekly business reports / validation / scheduled collectors | `owners-reporting.js` / `netlify/lib/owners-reporting.mjs` / `netlify/lib/owners-collect.mjs` and `netlify/functions/owners-weekly.mjs` |
 | Automatic owners website traffic | `.github/workflows/owners-analytics.yml` requests short-lived Google access and calls `netlify/functions/owners-analytics.mjs` on the live site. |
-| Owners service views and website steps | `owners-journey.js` / `netlify/lib/owners-journey.mjs`, with events from `booking-notice.js` and `retail-shop.jsx`. |
+| Owners service views, booking buttons, and website steps | `owners-journey.js` / `netlify/lib/owners-journey.mjs`, with events from `booking-notice.js` and `retail-shop.jsx`. See the matching and missing-data rules in `docs/OWNERS-GUIDE.md`. |
 | Owners referral and AI sources | `netlify/lib/owners-acquisition.mjs` / `owners-reporting.js` |
 | Owners marketing activity log and traffic comparisons | `owners-marketing.js` / `netlify/lib/owners-marketing.mjs` |
 | Owners jobs / sums / Boulevard report reader / list of numbers | `netlify/lib/owners-tools.mjs` / `owners-summary.mjs` / `boulevard-report.mjs` / `owners-metrics.mjs` |

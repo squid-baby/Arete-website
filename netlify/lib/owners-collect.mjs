@@ -1,5 +1,5 @@
 import { collectSources } from "./owners-acquisition.mjs";
-import { collectJourney } from "./owners-journey.mjs";
+import { collectBookingButtons, collectJourney } from "./owners-journey.mjs";
 // The weekly collectors use official reporting APIs and keep aggregate rows only.
 import { sign } from "node:crypto";
 import { addDays, localDate, weekOf } from "./owners-summary.mjs";
@@ -120,6 +120,11 @@ export async function collectAnalytics({ week, env, accessToken, fetcher = fetch
   const channelRows = metricRows(attribution, channelFields);
   if (!channelRows.length || (summary.rows?.length !== 1)) throw new Error("Analytics returned incomplete totals");
   const [sessions, users, views, engagement, keyEvents] = row.metricValues.map((v) => number(v.value));
+  const baseJourney = journey.status === "fulfilled" ? journey.value : undefined;
+  // Start the per-button queries after the existing reports so they don't
+  // compete with the core traffic reports for Analytics' concurrency quota.
+  const bookingButtons = includeJourney ? await collectBookingButtons({ run, runFunnel, metricRows, hostFilter }).catch(() => ({})) : {};
+  const websiteJourney = { ...baseJourney, ...(Object.keys(bookingButtons).length ? { bookingButtons } : {}) };
   return {
     values: { sessions: count(sessions), users: count(users), views: count(views), ...(sessions > 0 ? { engagement: rate(engagement) } : {}), keyEvents: count(keyEvents) },
     channels: channelRows.map((row) => {
@@ -128,7 +133,7 @@ export async function collectAnalytics({ week, env, accessToken, fetcher = fetch
       const channel = label === "AI Assistant" ? "AI Assistants" : label;
       return { channel, sessions, keyEvents };
     }),
-    ...(journey.status === "fulfilled" && journey.value && Object.keys(journey.value).length ? { journey: journey.value } : {}),
+    ...(Object.keys(websiteJourney).length ? { journey: websiteJourney } : {}),
     traffic: {
       ...(sources.status === "fulfilled" && sources.value ? { sources: sources.value } : {}),
       ...(daily.status === "fulfilled" && daily.value.length ? { daily: daily.value } : {}),

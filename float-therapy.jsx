@@ -131,7 +131,7 @@ function Hero({ mobile, copy }) {
         <p className="hero__lede">{copy.heroLede}</p>
 
         <div className="hero__cta-row">
-          <a href={BOOK.float60} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
+          <a href={BOOK.float60} data-booking-offer="float_60" target="_blank" rel="noopener noreferrer" className="btn btn--primary">
             <span>BOOK A SESSION</span>
             <IconArrow />
           </a>
@@ -378,7 +378,7 @@ function Pricing({ mobile }) {
             <h3>{p.name}</h3>
             <div className="plan__price" style={{ fontFamily: "LeJour" }}>{p.price}</div>
             <p>{p.note}</p>
-            <a href={p.link || BOOK.general} target="_blank" rel="noopener noreferrer" className="plan__link">Reserve <IconArrow size={12} /></a>
+            <a href={p.link || BOOK.general} data-booking-offer={p.link === BOOK.float60 ? "float_60" : undefined} target="_blank" rel="noopener noreferrer" className="plan__link">Reserve <IconArrow size={12} /></a>
           </div>
         )}
       </div>
@@ -403,7 +403,7 @@ function FinalCTA({ mobile }) {
     <section className={`final ${mobile ? "final--mobile" : ""}`}>
       <div className="final__orb" />
       <h2>Quiet is a practice.<br /><em>Begin tonight.</em></h2>
-      <a href={BOOK.float60} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
+      <a href={BOOK.float60} data-booking-offer="float_60" target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
         <span>Reserve your session</span>
         <IconArrow />
       </a>

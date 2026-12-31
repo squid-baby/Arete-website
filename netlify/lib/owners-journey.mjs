@@ -10,6 +10,13 @@ export const SERVICES = {
   salt: { name: "Halotherapy", path: "/halotherapy.html", aliases: ["/halotherapy", "/halotherapy.html"] },
 };
 
+const bookingOffers = {
+  float_60: { name: "60-minute float", path: "/float.html", items: ["60 Minute Float"] },
+  contrast: { name: "Contrast therapy", path: "/contrast-therapy", items: ["Contrast Therapy"] },
+  sauna_red_light: { name: "Sauna + Red Light", path: "/red_light.html#bundle", items: ["30 Minute Sauna", "Red Light Therapy"] },
+};
+export const BOOKING_BUTTONS = Object.fromEntries(Object.entries(bookingOffers).map(([id, { name, path }]) => [id, { name, path }]));
+
 const steps = {
   booking: ["clicked", "continued", "checkout", "confirmed"],
   retail: ["bag", "clicked", "payment"],
@@ -21,8 +28,15 @@ const count = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 1
 const only = (value, keys) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((key) => keys.includes(key));
 const fail = () => { throw new ShopError("Use only verified service and website journey totals."); };
 
+function validSteps(values, keys) {
+  if (!only(values, keys)) return false;
+  const supplied = keys.filter((key) => Object.hasOwn(values, key));
+  return supplied.length > 0 && supplied.every((key, index) => key === keys[index] && count(values[key]) &&
+    (!index || values[key] <= values[keys[index - 1]]));
+}
+
 export function cleanJourney(journey) {
-  if (!only(journey, ["services", "booking", "retail", "retailMobile"])) fail();
+  if (!only(journey, ["services", "booking", "retail", "retailMobile", "bookingButtons"])) fail();
   const out = {};
   if (journey.services !== undefined) {
     if (!only(journey.services, Object.keys(SERVICES)) || !Object.keys(journey.services).length) fail();
@@ -34,10 +48,16 @@ export function cleanJourney(journey) {
   for (const [name, keys] of Object.entries({ ...steps, retailMobile: steps.retail })) {
     if (journey[name] === undefined) continue;
     const values = journey[name];
-    const supplied = keys.filter((key) => Object.hasOwn(values || {}, key));
-    if (!only(values, keys) || !supplied.length ||
-        supplied.some((key, index) => key !== keys[index] || !count(values[key]) || (index && values[key] > values[keys[index - 1]]))) fail();
+    if (!validSteps(values, keys)) fail();
     out[name] = { ...values };
+  }
+  if (journey.bookingButtons !== undefined) {
+    if (!only(journey.bookingButtons, Object.keys(bookingOffers)) || !Object.keys(journey.bookingButtons).length) fail();
+    out.bookingButtons = Object.fromEntries(Object.entries(journey.bookingButtons).map(([id, row]) => {
+      if (!only(row, ["clicks", "path"]) || !Object.keys(row).length ||
+          ("clicks" in row && !count(row.clicks)) || ("path" in row && !validSteps(row.path, steps.booking))) fail();
+      return [id, { ...row, ...(row.path ? { path: { ...row.path } } : {}) }];
+    }));
   }
   return out;
 }
@@ -52,6 +72,16 @@ export function mergeJourney(previous, incoming, keepPrevious) {
       merged.services[id] = keepPrevious ? { ...row, ...older } : { ...older, ...row };
     }
   }
+  if (incoming.bookingButtons) {
+    merged.bookingButtons = { ...previous?.bookingButtons };
+    for (const [id, row] of Object.entries(incoming.bookingButtons)) {
+      const old = previous?.bookingButtons?.[id] || {};
+      const earlier = Object.keys(old.path || {}).length;
+      const recent = Object.keys(row.path || {}).length;
+      const path = earlier && (keepPrevious || earlier > recent) ? old.path : row.path;
+      merged.bookingButtons[id] = { ...(keepPrevious ? { ...row, ...old } : { ...old, ...row }), ...(path ? { path } : {}) };
+    }
+  }
   return merged;
 }
 
@@ -64,6 +94,17 @@ const boulevardLocation = { funnelFieldFilter: { fieldName: "customEvent:locatio
   matchType: "FULL_REGEXP", value: "^(loc_[a-z0-9_-]{6,80}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$", caseSensitive: false,
 } } };
 const boulevardEvent = (name) => clauses(event(name), boulevardLocation);
+const bookingEvent = (step, id) => `arete_booking_${step}_${id}`;
+
+function boulevardAppointment(name, items) {
+  return clauses(boulevardLocation, ...items.map((item) => ({ funnelEventFilter: {
+    eventName: name,
+    funnelParameterFilterExpression: { funnelParameterFilter: {
+      itemParameterName: "item_name",
+      stringFilter: { matchType: "EXACT", value: item, caseSensitive: true },
+    } },
+  } })));
+}
 
 function funnel(events) {
   return {
@@ -97,6 +138,44 @@ function funnelValues(report, definition, group = "RESERVED_TOTAL") {
   return values;
 }
 
+// Clicks are events. Funnel steps are distinct people in order; the two
+// counts are deliberately kept separate. Check the provider's signal for the
+// same offer before accepting a zero at either Boulevard step.
+export async function collectBookingButtons({ run, runFunnel, metricRows, hostFilter }) {
+  const offers = Object.entries(bookingOffers);
+  const clickNames = new Map(offers.map(([id]) => [bookingEvent("click", id), id]));
+  const readFunnel = async (definition) => {
+    try { return funnelValues(await runFunnel({ funnel: funnel(definition) }), definition); }
+    catch { return undefined; }
+  };
+  const paths = offers.map(async ([id, { items }]) => {
+    const website = [["clicked", siteEvent(bookingEvent("click", id))], ["continued", siteEvent(bookingEvent("open", id))]];
+    const provider = [["checkout", boulevardAppointment("begin_checkout", items)], ["confirmed", boulevardAppointment("purchase", items)]];
+    const result = await readFunnel([...website, ...provider]) ?? await readFunnel(website);
+    if (!result) return [id, undefined];
+    const { checkout, confirmed, ...tracked } = result;
+    if (checkout === undefined) return [id, tracked];
+    if (checkout === 0) {
+      const signal = await readFunnel([provider[0]]);
+      return [id, signal?.checkout > 0 ? { ...tracked, checkout } : tracked];
+    }
+    const signal = confirmed === 0 ? await readFunnel([provider[1]]) : undefined;
+    return [id, { ...tracked, checkout, ...(confirmed > 0 || signal?.confirmed > 0 ? { confirmed } : {}) }];
+  });
+  const clicks = run(["eventCount"], { dimensions: ["eventName"], limit: clickNames.size,
+    dimensionFilter: clauses(hostFilter, inList("eventName", [...clickNames.keys()])),
+  }).then((report) => metricRows(report, ["eventCount"])).catch(() => []);
+  const [rows, ...servicePaths] = await Promise.all([clicks, ...paths]);
+  const totals = {};
+  for (const row of rows) {
+    const id = clickNames.get(row.dimensionValues?.[0]?.value);
+    const value = row.metricValues?.[0]?.value;
+    if (id && /^\d+$/.test(value || "") && count(Number(value))) totals[id] = { clicks: Number(value) };
+  }
+  for (const [id, path] of servicePaths) if (path) totals[id] = { ...totals[id], path };
+  return totals;
+}
+
 // Separate requests keep newly configured or delayed funnel reports from
 // blocking the existing website totals. Keep only approved aggregate fields.
 export async function collectJourney({ run, runFunnel, metricRows, hostFilter }) {
@@ -123,7 +202,7 @@ export async function collectJourney({ run, runFunnel, metricRows, hostFilter })
     runFunnel({ funnel: funnel(retailEvents), funnelBreakdown: { breakdownDimension: { name: "deviceCategory" }, limit: "5" } }),
     runFunnel({
       funnel: funnel(bookingComplete),
-      funnelBreakdown: { breakdownDimension: { name: "pagePath" }, limit: "50" },
+      funnelBreakdown: { breakdownDimension: { name: "pagePath" }, limit: "15" },
     }),
   ]);
   const services = {};

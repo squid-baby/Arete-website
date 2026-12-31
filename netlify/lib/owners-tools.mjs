@@ -1,4 +1,4 @@
-import { SERVICES } from "./owners-journey.mjs";
+import { BOOKING_BUTTONS, SERVICES } from "./owners-journey.mjs";
 // Every job on the owners page, in one place. Two doors call these tools:
 //   functions/owners.mjs      the private page at /owners (owners password)
 //   functions/owners-mcp.mjs  the MCP server for Codex and Claude (owners key)
@@ -77,6 +77,7 @@ export function ownersTools({ store, now = Date.now, guide = "", previewNotice }
       plan: data.plan, neededPerWeek: neededPerWeek(data.plan), periods: periods(data.plan, data.weeks, today),
       weeks: Object.entries(data.weeks).sort(([a], [b]) => a.localeCompare(b)).map(([week, w]) => ({ week, ends: addDays(week, 6), ...w, toKeep: toKeep(w.numbers), leftOver: leftOver(w.numbers) })),
       todos: data.todos, metrics: METRICS, people: PEOPLE, reporting, reportSources: REPORTS, servicePages: SERVICES,
+      bookingButtons: BOOKING_BUTTONS,
       activities: data.activities || [], activityTypes: ACTIVITY_TYPES,
     };
   }

@@ -100,3 +100,17 @@ test("booking tracking distinguishes clicking, continuing, and gift purchases wi
   preview.click("https://preview.example/#book-now");
   assert.deepEqual(preview.events, []);
 });
+
+test("the three booking button events preserve the service without sending private details", () => {
+  const page = browser(true, "/red_light.html?guest=private#bundle");
+  const service = widget + "?path=%2Fcart%2Fmenu%2FFloat%20Tank";
+  page.click(service, { bookingOffer: "float_60" }, false);
+  page.click(service, { bookingOffer: "contrast" });
+  page.click(service, { saunaRedLight: "true" });
+  page.click(service, { bookingOffer: "guest@example.com" });
+  assert.deepEqual(page.events.map(([, name]) => name).filter((name) => /_(float_60|contrast|sauna_red_light)$/.test(name)), [
+    "arete_booking_click_float_60", "arete_booking_click_contrast", "arete_booking_open_contrast",
+    "arete_booking_click_sauna_red_light", "arete_booking_open_sauna_red_light",
+  ]);
+  assert.doesNotMatch(JSON.stringify(page.events), /private|guest@|#bundle/);
+});

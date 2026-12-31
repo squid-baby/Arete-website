@@ -167,6 +167,11 @@ main.round{max-width:1180px}
 .journey-visits strong{font-size:1.6rem;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 .journey-headlines{display:flex;gap:8px 20px;flex-wrap:wrap}
 .journey-grid{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.booking-buttons{margin:18px 0;scroll-margin-top:80px}
+.booking-buttons-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.booking-buttons h4{margin:0 0 8px;font-size:1.05rem}
+.booking-buttons h4 a{color:inherit;text-underline-offset:3px}
+@media(max-width:720px){.booking-buttons-grid{grid-template-columns:1fr}}
 @media(max-width:1040px){.journey-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-pages{grid-column:1/-1}}
 .path-card,.journey-pages{min-width:0}
 .path-heading h3{margin:0}
