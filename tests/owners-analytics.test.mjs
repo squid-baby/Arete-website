@@ -76,6 +76,12 @@ test("the production importer records a successful week once and preserves verif
         }))),
       } });
     }
+    if (query.dimensions?.[1]?.name === "sessionSource") return Response.json({
+      metadata: { timeZone: "America/New_York" },
+      rowCount: 1, metricHeaders: query.metrics,
+      rows: [{ dimensionValues: [{ value: "AI Assistant" }, { value: "chatgpt.com" }],
+        metricValues: [{ value: "3" }, { value: "2" }] }],
+    });
     const dim = query.dimensions?.[0]?.name;
     const dimension = { date: "20270104", pagePath: "/float.html", sessionDefaultChannelGroup: "AI Assistant" }[dim];
     const values = dim === "sessionDefaultChannelGroup" ? ["5", "0"] : dim ? ["5"] : ["60", "40", "91", "0.45", "0"];
@@ -103,7 +109,8 @@ test("the production importer records a successful week once and preserves verif
   });
   assert.equal(attempt.state, "received");
   assert.equal((await run(request(id))).status, 204);
-  assert.equal(requests, 8);
+  assert.equal(requests, 9);
+  assert.deepEqual(report.traffic.sources, { referral: [], ai: [{ source: "chatgpt.com", sessions: 3, engagedSessions: 2 }] });
 });
 
 test("a failed Analytics connection is recorded without replacing the last verified numbers", async () => {

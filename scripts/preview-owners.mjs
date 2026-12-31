@@ -45,8 +45,12 @@ export function sampleRecord(now = Date.now()) {
           retail: { bag: 43 + i * 3, clicked: 23 + i, payment: 18 + i },
           retailMobile: { bag: 27 + i * 2, clicked: 13 + i, payment: 11 + i },
         },
-        channels: [{ channel: "Organic Search", sessions: 410 + i * 15, keyEvents: 4 + i }, { channel: "Direct", sessions: 190 + i * 5, keyEvents: 1 }],
-        traffic: { daily, ...(week === last ? { campaigns: [
+        channels: [{ channel: "Organic Search", sessions: 410 + i * 15, keyEvents: 4 + i }, { channel: "Direct", sessions: 190 + i * 5, keyEvents: 1 },
+          { channel: "Referral", sessions: 3 + i, keyEvents: 0 }, { channel: "AI Assistants", sessions: 3 + i, keyEvents: 0 }],
+        traffic: { daily, sources: {
+          ai: [{ source: "chatgpt.com", sessions: 3 + i, engagedSessions: 2 + i }],
+          referral: [{ source: "example.org", sessions: 3 + i, engagedSessions: 2 + i }],
+        }, ...(week === last ? { campaigns: [
           { date: addDays(week, 2), tag: "winter-email", sessions: 28 },
           { date: addDays(week, 3), tag: "winter-email", sessions: 22 },
           { date: addDays(week, 4), tag: "studio-reel", sessions: 19 },

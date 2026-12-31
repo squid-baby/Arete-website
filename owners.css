@@ -190,3 +190,17 @@ main.round{max-width:1180px}
 .path-observation{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--amberbg);color:var(--amber);font-size:.84rem}
 @media(max-width:680px){.journey-grid{grid-template-columns:1fr}.report-nav{margin-top:-18px}.journey-services th:first-child{min-width:132px}}
 @media(max-width:425px){.journey-services td .journey-delta{display:table;margin:2px 0 0 auto}.report-nav a{padding:6px 10px}}
+
+/* Compact weekly paths and referral drill-downs */
+.journey-history, #traffic-sources { scroll-margin-top: 80px; }
+.journey-history .scroll { margin-top: 8px; }
+.journey-history .weeks .journey-history-empty { text-align: left; color: var(--mute); font-size: .86rem; }
+.journey-history .weeks button.lnk { padding: 3px 0; min-height: 30px; text-align: left; }
+.checkout-partial { display: block; font-size: .74rem; }
+.report-table tr:has(.channel-sources) td { vertical-align: top; }
+.channel-sources summary { color: var(--lilac); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.channel-sources ul { list-style: none; padding: 0; margin: 6px 0; min-width: min(300px, 58vw); }
+.channel-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: .84rem; }
+.channel-sources li span:first-child { white-space: normal; overflow-wrap: anywhere; }
+.channel-sources li span:last-child, .channel-sources p { color: var(--mute); font-size: .82rem; }
+.channel-sources p { white-space: normal; margin: 5px 0; max-width: 32ch; }

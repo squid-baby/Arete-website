@@ -42,6 +42,7 @@ export async function handleAnalyticsImport(request, context, {
   const hasCampaigns = tags.every((tag) => traffic?.queriedTags?.includes(tag));
   const hasBooking = journey?.booking?.confirmed !== undefined;
   if (ga?.attempt?.state === "received" && traffic?.daily?.length && hasCampaigns &&
+      traffic.sources?.referral && traffic.sources?.ai &&
       journey?.services && hasBooking && journey?.retail) return respond(204);
 
   try {
