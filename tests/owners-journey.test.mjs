@@ -45,6 +45,7 @@ test("the browser ranks service pages, keeps missing figures distinct and explai
       [week]: { ga: { report: { values: { sessions: 123 }, journey: {
         services: { massage: { views: 7, clicks: 0 }, float: { views: 16, clicks: 4 } },
         booking: { clicked: 10, continued: 5 },
+        retail: { bag: 8, clicked: 6, payment: 6 },
       } } } },
       "2026-12-28": { ga: { report: { values: { sessions: 100 }, journey: { services: { float: { views: 20 } } } } } },
     } },
@@ -56,5 +57,9 @@ test("the browser ranks service pages, keeps missing figures distinct and explai
   assert.match(html, /−20%/);
   assert.match(html, /<td>0<\/td><td><span class="journey-missing">—/);
   assert.match(html, /5 stopped/);
-  assert.match(html, /Confirmation is pending verification from Boulevard/);
+  assert.match(html, /Waiting for a completed booking matched by Analytics/);
+  assert.match(html, /Checkout drop-off over time/);
+  assert.match(html, /<strong>2<\/strong> <span class="cap">\(25%\)/);
+  assert.match(html, /<strong>0<\/strong> <span class="cap">\(0%\)/);
+  assert.match(html, /class="journey-history-empty">Before tracking started/);
 });

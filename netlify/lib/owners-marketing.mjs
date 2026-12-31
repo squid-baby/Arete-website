@@ -1,5 +1,6 @@
 // Marketing notes and GA4 totals are private aggregates in the owners record.
 import { ShopError } from "./shop-core.mjs";
+import { cleanSources } from "./owners-acquisition.mjs";
 import { addDays } from "./owners-summary.mjs";
 
 export const ACTIVITY_TYPES = { email: "Email", instagram: "Instagram", promotion: "Promotion", other: "Other" };
@@ -48,14 +49,15 @@ function cleanRows(rows, week, campaigns) {
 
 export function cleanTraffic(traffic, week) {
   if (!traffic || typeof traffic !== "object" || Array.isArray(traffic) ||
-      Object.keys(traffic).some((key) => !["daily", "campaigns", "queriedTags"].includes(key))) {
+      Object.keys(traffic).some((key) => !["daily", "campaigns", "queriedTags", "sources"].includes(key))) {
     throw new ShopError("Use the daily and campaign totals from GA4.");
   }
-  const { daily, campaigns, queriedTags } = traffic;
+  const { daily, campaigns, queriedTags, sources } = traffic;
   if (queriedTags !== undefined && (!Array.isArray(queriedTags) || queriedTags.length > 20 || !queriedTags.every(activityTag))) {
     throw new ShopError("Use the campaign tags checked by GA4.");
   }
   return {
+    ...(sources !== undefined ? { sources: cleanSources(sources) } : {}),
     ...(daily !== undefined ? { daily: cleanRows(daily, week, false) } : {}),
     ...(campaigns !== undefined ? { campaigns: cleanRows(campaigns, week, true) } : {}),
     ...(queriedTags !== undefined ? { queriedTags: [...new Set(queriedTags)] } : {}),

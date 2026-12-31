@@ -23,6 +23,7 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Owners weekly business reports / validation / scheduled collectors | `owners-reporting.js` / `netlify/lib/owners-reporting.mjs` / `netlify/lib/owners-collect.mjs` and `netlify/functions/owners-weekly.mjs` |
 | Automatic owners website traffic | `.github/workflows/owners-analytics.yml` requests short-lived Google access and calls `netlify/functions/owners-analytics.mjs` on the live site. |
 | Owners service views and website steps | `owners-journey.js` / `netlify/lib/owners-journey.mjs`, with events from `booking-notice.js` and `retail-shop.jsx`. |
+| Owners referral and AI sources | `netlify/lib/owners-acquisition.mjs` / `owners-reporting.js` |
 | Owners marketing activity log and traffic comparisons | `owners-marketing.js` / `netlify/lib/owners-marketing.mjs` |
 | Owners jobs / sums / Boulevard report reader / list of numbers | `netlify/lib/owners-tools.mjs` / `owners-summary.mjs` / `boulevard-report.mjs` / `owners-metrics.mjs` |
 | Owners doors: own password and agent key, separate from staff | `netlify/lib/owners-doors.mjs`, guide in `docs/OWNERS-GUIDE.md` |
@@ -64,6 +65,7 @@ Scripts on one page share their top-level names. The retail page loads `retail-s
 - **`_redirects` order and old rules.** `/shop` sends visitors to `/retail.html`. Old Wix links (`/product-page/*`) also go to the shop. Read the whole file before you add an address. Netlify uses the first rule that matches, and a real file wins over a `200` rule.
 - **Pages below the top folder.** Pages use short file addresses (`assets/...`, `styles.css`). A page under `/shop/` needs `<base href="/">`, so a link that starts with `#` goes to the home page. On such pages, do not use `#` links. Use a button, or a full path such as `/retail.html#shop`.
 - **booking-notice.js** changes booking links after the page loads. It runs on every page, so test a booking button on any new kind of page.
+- **Sauna + Red Light** opens 30 Minute Sauna in Boulevard. The marked buttons on the Red Light Therapy page explain where to select Red Light Therapy as an add-on.
 - **React comes from unpkg.com.** If that site is blocked, pages stay blank. The local preview serves React from `node_modules` for this reason.
 - **Other agents publish too.** The product list changes often, so pull just before you publish. In a merge conflict in the product list, keep both sides' lines when they change different fields.
 - **Product edits go live in about 3 minutes, stock at once.** Do not tell Jen a product edit is live until `publish_status` says "live".

@@ -1,3 +1,4 @@
+import { collectSources } from "./owners-acquisition.mjs";
 import { collectJourney } from "./owners-journey.mjs";
 // The weekly collectors use official reporting APIs and keep aggregate rows only.
 import { sign } from "node:crypto";
@@ -106,9 +107,11 @@ export async function collectAnalytics({ week, env, accessToken, fetcher = fetch
     }) : Promise.resolve(undefined),
   ];
   const channelFields = ["sessions", "keyEvents"];
-  const [summary, attribution, [daily, campaigns, journey]] = await Promise.all([
+  const [summary, attribution, [daily, campaigns, journey, sources]] = await Promise.all([
     run(googleFields), run(channelFields, { dimensions: ["sessionDefaultChannelGroup"] }), Promise.allSettled([
-      ...details, includeJourney ? collectJourney({ run, runFunnel, metricRows, hostFilter }) : undefined,
+      ...details,
+      includeJourney ? collectJourney({ run, runFunnel, metricRows, hostFilter }) : undefined,
+      includeJourney ? collectSources({ run, hostFilter, metricRows }) : undefined,
     ]),
   ]);
   const [row] = metricRows(summary, googleFields);
@@ -127,6 +130,7 @@ export async function collectAnalytics({ week, env, accessToken, fetcher = fetch
     }),
     ...(journey.status === "fulfilled" && journey.value && Object.keys(journey.value).length ? { journey: journey.value } : {}),
     traffic: {
+      ...(sources.status === "fulfilled" && sources.value ? { sources: sources.value } : {}),
       ...(daily.status === "fulfilled" && daily.value.length ? { daily: daily.value } : {}),
       ...(campaigns.status === "fulfilled" && campaigns.value ? { campaigns: campaigns.value, queriedTags: tags } : {}),
     },

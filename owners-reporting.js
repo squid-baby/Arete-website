@@ -30,6 +30,18 @@
     return `<span class="report-delta ${tone}" aria-label="${status}: ${label}">${label}</span>`;
   }
 
+  const sourceGroups = { Referral: "referral", "AI Assistants": "ai" };
+  function channelSources({ channel, sources, esc }) {
+    if (!Object.hasOwn(sourceGroups, channel)) return esc(channel);
+    const rows = sources?.[sourceGroups[channel]];
+    const detail = !Array.isArray(rows) ? '<p>Source details are awaiting verification.</p>' : rows.length ?
+      `<ul>${rows.map(({ source, sessions, engagedSessions }) => `<li><span>${esc(source)}</span>
+        <span>${valueText(sessions, "count")} ${sessions === 1 ? "visit" : "visits"} · ${valueText(engagedSessions, "count")} engaged</span></li>`).join("")}</ul>` :
+      '<p>Google Analytics found no source rows.</p>';
+    return `<details class="channel-sources"><summary>${esc(channel)}</summary>${detail}${channel === "AI Assistants" ?
+      '<p>These visits came through links that Google recognized as coming from an AI assistant.</p>' : ""}</details>`;
+  }
+
   function renderReports({ data, week, day, addDays, esc }) {
     const report = data.reporting[week] || {};
     const prior = addDays(week, -7);
@@ -54,7 +66,8 @@
     const panel = (key, extra = []) => {
       const info = data.reportSources[key];
       const values = sourceData(week, key), previous = sourceData(prior, key);
-      const rows = [...extra, ...info.metrics.map((m) => ({ ...m, value: values[m.key], previous: previous[m.key] }))];
+      const metrics = info.metrics.filter((m) => m.key !== "linkTaps" || values.linkTaps !== undefined || previous.linkTaps !== undefined);
+      const rows = [...extra, ...metrics.map((m) => ({ ...m, value: values[m.key], previous: previous[m.key] }))];
       return `<article class="panel report-panel"><header><h3>${info.title}</h3><p class="cap">${info.source}</p></header>
         ${metricRows(rows)}<p class="report-status">${state(key)}</p></article>`;
     };
@@ -87,10 +100,11 @@
       return `<tr><th scope="row">${label}</th><td>${recent.text}</td><td>${earlier.text}</td><td>${changeText(recent.total, earlier.total, format, direction, true)}</td></tr>`;
     };
     const channels = report.ga?.report?.channels;
+    const sources = report.ga?.report?.traffic?.sources;
     const priorChannels = new Map((data.reporting[prior]?.ga?.report?.channels || []).map((row) => [row.channel, row.sessions]));
     const attribution = channels?.length ? `<div class="scroll"><table class="weeks report-table"><thead>
       <tr><th scope="col">Channel</th><th scope="col">Sessions</th><th scope="col">Session change</th><th scope="col">Key events</th></tr></thead>
-      <tbody>${channels.map((row) => `<tr><th scope="row">${esc(row.channel)}</th><td>${valueText(row.sessions, "count")}</td><td>${changeText(row.sessions, priorChannels.get(row.channel), "count", "up", selectedWeekComplete)}</td><td>${valueText(row.keyEvents, "count")}</td></tr>`).join("")}</tbody></table></div>`
+      <tbody>${channels.map((row) => `<tr><th scope="row">${channelSources({ channel: row.channel, sources, esc })}</th><td>${valueText(row.sessions, "count")}</td><td>${changeText(row.sessions, priorChannels.get(row.channel), "count", "up", selectedWeekComplete)}</td><td>${valueText(row.keyEvents, "count")}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="cap">${Array.isArray(channels) ? "GA4 reported no channel rows." : "Awaiting verified channel data."}</p>`;
 
     return `<section id="weekly-reports" class="weekly-reports" aria-labelledby="reports-heading">
@@ -103,7 +117,7 @@
         ${panel("finance", evaluationRowsForWeek)}
         ${panel("sales")}${panel("studio")}${panel("members")}${panel("ga")}${panel("email")}${panel("instagram")}
       </div>
-      <article class="panel report-detail"><h3>Marketing attribution</h3><p class="cap">GA4 traffic and key events grouped by session channel. Key events are website actions tracked in GA4.</p>${attribution}</article>
+      <article class="panel report-detail" id="traffic-sources"><h3>Marketing attribution</h3><p class="cap">Visits and key events by channel. Open Referral or AI Assistants to see the referring sites.</p>${attribution}</article>
       ${window.renderOwnersMarketing?.({ data, week, day, addDays, esc }) || ""}
       <article class="panel report-detail"><h3>Rolling business trends</h3>
         <p class="cap">Four-week totals appear when all four weeks have figures. Compare the two periods to see what changed.</p>

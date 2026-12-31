@@ -57,7 +57,7 @@
       ${S.data.previewNotice ? `<p class="flag">${esc(S.data.previewNotice)}</p>` : ""}
       <div class="weekbar"><div><span class="week-kicker">Owners dashboard</span><h1>${day(w.week)} – ${day(w.ends)}</h1><p>${w.finishedAt ? `Round-up finished ${new Date(w.finishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : S.week === S.data.thisWeek ? "This week is not over yet" : has ? "Ready for the round-up" : "No numbers yet"}</p></div>
       <div class="arrows"><button class="pill" id="prev" aria-label="Week before">←</button><button class="pill" id="next" aria-label="Week after" ${later ? "" : "disabled"}>→</button><button class="btn ${has ? "ghost" : ""}" id="opennumbers">${has ? "Change the numbers" : "Add the numbers"}</button></div></div>
-      <nav class="report-nav" aria-label="Dashboard sections"><a href="#website-journey">Website &amp; bookings</a><a href="#weekly-reports">Business reports</a><a href="#marketing-activity">Marketing</a><a href="#evaluation">60-day plan</a><a href="#weekly-actions">To-dos</a></nav>
+      <nav class="report-nav" aria-label="Dashboard sections"><a href="#website-journey">Website &amp; bookings</a><a href="#checkout-history">Checkout history</a><a href="#weekly-reports">Business reports</a><a href="#traffic-sources">Traffic sources</a><a href="#marketing-activity">Marketing</a><a href="#evaluation">60-day plan</a><a href="#weekly-actions">To-dos</a></nav>
       ${window.renderOwnersJourney({ data: S.data, week: S.week, day, addDays, esc })}
       ${window.renderOwnersReports({ data: S.data, week: S.week, day, addDays, esc })}
       <div id="evaluation" class="dashboard-evaluation">${stand()}${moneyChart()}${inputsOutputs(w)}</div>

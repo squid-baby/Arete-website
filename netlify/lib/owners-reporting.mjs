@@ -60,7 +60,9 @@ export const REPORTS = {
     metrics: [
       metric("views", "Views", "count", "up"), metric("reach", "Accounts reached", "count", "up"),
       metric("interactions", "Content interactions", "count", "up"),
-      metric("follows", "New follows", "count", "up"), metric("linkTaps", "Profile link taps", "count", "up"),
+      metric("follows", "New follows", "count", "up"),
+      metric("profileVisits", "Profile visits", "count", "up"), metric("linkClicks", "Link clicks", "count", "up"),
+      metric("linkTaps", "Profile link taps", "count", "up"),
     ],
   },
 };
@@ -89,6 +91,9 @@ function validateValues(values, metrics) {
 function reportTraffic(previous, incoming, keepPrevious) {
   if (!incoming) return previous;
   const merged = { ...previous, ...incoming };
+  if (incoming.sources && previous?.sources) {
+    merged.sources = keepPrevious ? { ...incoming.sources, ...previous.sources } : { ...previous.sources, ...incoming.sources };
+  }
   if (keepPrevious && previous) {
     for (const field of ["daily", "campaigns"]) {
       if (!previous[field] || !incoming[field]) continue;
@@ -118,7 +123,7 @@ export function normalizeReport(input, today) {
   if (journey !== undefined && source !== "ga") fail("Website journeys belong to GA4.");
   const path = journey === undefined ? undefined : cleanJourney(journey);
   const website = traffic === undefined ? undefined : cleanTraffic(traffic, week);
-  if (!Object.keys(numbers).length && !channels?.length && !Object.keys(scores).length && !website?.daily?.length && !website?.campaigns?.length && !Object.keys(path || {}).length) fail("Add at least one verified aggregate.");
+  if (!Object.keys(numbers).length && !channels?.length && !Object.keys(scores).length && !website?.daily?.length && !website?.campaigns?.length && !Object.keys(website?.sources || {}).length && !Object.keys(path || {}).length) fail("Add at least one verified aggregate.");
   return { week, source, values: numbers, ...(channels !== undefined ? { channels } : {}), ...(website ? { traffic: website } : {}), ...(path ? { journey: path } : {}), ...(asOf ? { asOf } : {}), evaluation: scores };
 }
 
