@@ -65,7 +65,8 @@ Scripts on one page share their top-level names. The retail page loads `retail-s
 - **`_redirects` order and old rules.** `/shop` sends visitors to `/retail.html`. Old Wix links (`/product-page/*`) also go to the shop. Read the whole file before you add an address. Netlify uses the first rule that matches, and a real file wins over a `200` rule.
 - **Pages below the top folder.** Pages use short file addresses (`assets/...`, `styles.css`). A page under `/shop/` needs `<base href="/">`, so a link that starts with `#` goes to the home page. On such pages, do not use `#` links. Use a button, or a full path such as `/retail.html#shop`.
 - **booking-notice.js** changes booking links after the page loads. It runs on every page, so test a booking button on any new kind of page.
-- **Sauna + Red Light** opens 30 Minute Sauna in Boulevard. The marked buttons on the Red Light Therapy page explain where to select Red Light Therapy as an add-on.
+- **Boulevard category names with a slash** need that slash encoded inside the booking path, as in Contrast Therapy. An unencoded slash splits the category and the booking card won't open.
+- **Sauna + Red Light** opens 30 Minute Sauna in Boulevard. The marked buttons on the Red Light Therapy page explain where to select Red Light Therapy as an add-on. The same total is shown on the red light and sauna pages, in the FAQ, in the red light page's search markup, and in `llms.txt`.
 - **React comes from unpkg.com.** If that site is blocked, pages stay blank. The local preview serves React from `node_modules` for this reason.
 - **Other agents publish too.** The product list changes often, so pull just before you publish. In a merge conflict in the product list, keep both sides' lines when they change different fields.
 - **Product edits go live in about 3 minutes, stock at once.** Do not tell Jen a product edit is live until `publish_status` says "live".

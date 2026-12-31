@@ -17,9 +17,9 @@
     "/store/services/1246191": "/cart/menu/Float Tank/s_cc7f5fd3-a524-4a0d-a9e8-62091ed65ca5",
     "/store/services/1202784": "/cart/menu/Float Tank/s_7b0c61da-f673-44e2-8ebe-d1ab2fa2b82a",
     "/store/services/1234463": "/cart/menu/Float Tank/s_8e3ded43-810c-4c81-ba0b-4356068fe019",
-    "/store/services/1245698": "/cart/menu/Contrast Therapy (Cold Plunge/ Sauna)/s_362467ac-4c55-4f4d-bb81-4bcef670d725",
-    "/store/services/1221833": "/cart/menu/Contrast Therapy (Cold Plunge/ Sauna)/s_fae2e953-60c5-419d-864a-3407c63a298c",
-    "/store/services/1232408": "/cart/menu/Contrast Therapy (Cold Plunge/ Sauna)/s_b81c144f-9acb-4df1-89ee-ceb98da13b55",
+    "/store/services/1245698": "/cart/menu/Contrast%20Therapy%20%28Cold%20Plunge%2F%20Sauna%29/s_362467ac-4c55-4f4d-bb81-4bcef670d725",
+    "/store/services/1221833": "/cart/menu/Contrast%20Therapy%20%28Cold%20Plunge%2F%20Sauna%29/s_fae2e953-60c5-419d-864a-3407c63a298c",
+    "/store/services/1232408": "/cart/menu/Contrast%20Therapy%20%28Cold%20Plunge%2F%20Sauna%29/s_b81c144f-9acb-4df1-89ee-ceb98da13b55",
     "/store/services/1234610": "/cart/menu/Sauna | RLT | Halotherapy/s_042db913-a148-46c7-9bcd-0a99af8f7cc5",
     "/store/services/1211368": "/cart/menu/Sauna | RLT | Halotherapy/s_5e0940f7-65d9-4fb9-8b89-924dc4e37861",
     "/store/services/1211439": "/cart/menu/Sauna | RLT | Halotherapy/s_0d2a9897-5a34-4693-9a94-a38682332343",
@@ -141,7 +141,7 @@
   var bookingNotice;
   var pendingBooking;
 
-  function showBookingNotice(proceed) {
+  function showBookingNotice(proceed, addRedLight) {
     pendingBooking = proceed;
     if (!bookingNotice) {
       var style = document.createElement("style");
@@ -154,6 +154,7 @@
         .arete-booking-note__close{border:0;background:transparent;color:#62616b;min-width:44px;min-height:44px;font:26px Arial,sans-serif;margin:-12px -14px -12px 0;cursor:pointer}
         .arete-booking-note h2{font:400 30px/1.2 Georgia,serif;letter-spacing:-.5px;margin:0 0 18px;text-transform:none;color:inherit}
         .arete-booking-note p{font-size:16px;line-height:1.65;margin:0;color:inherit}
+        .arete-booking-note .arete-booking-note__addon{margin:0 0 16px}
         .arete-booking-note__gift{background:#f0ece8;padding:17px 18px;margin:20px 0;border-radius:6px}
         .arete-booking-note h3{font:400 22px/1.3 Georgia,serif;margin:0 0 8px;color:inherit;text-transform:none}
         .arete-booking-note .arete-booking-note__policy{font-size:14px;color:#62616b}
@@ -168,6 +169,7 @@
       bookingNotice.innerHTML = `
         <div class="arete-booking-note__top"><span class="arete-booking-note__brand">Areté · ELEMENTAL WELLNESS</span><button type="button" class="arete-booking-note__close" aria-label="Close booking note">×</button></div>
         <h2 id="arete-booking-note-title">A quick note before you book</h2>
+        <p class="arete-booking-note__addon" hidden>In Boulevard, choose <strong>Red Light Therapy</strong> under <strong>Add-On Services</strong> for your 30-minute sauna.</p>
         <p>Boulevard requires a valid credit or debit card to reserve your appointment, <strong>even if you’re using an Areté gift card.</strong> Your card won’t be charged upfront for booking an appointment.</p>
         <div class="arete-booking-note__gift"><h3>Using a gift card?</h3><p>Bring your gift card, email, or code to your visit—we’ll apply it at checkout.</p></div>
         <p class="arete-booking-note__policy">Gift-card, package, and membership purchases are charged separately. Our late-cancellation and no-show policy still applies.</p>
@@ -194,6 +196,7 @@
         if (next) next();
       });
     }
+    bookingNotice.querySelector(".arete-booking-note__addon").hidden = !addRedLight;
     if (!bookingNotice.open) bookingNotice.showModal();
   }
 
@@ -246,7 +249,7 @@
         showBookingNotice(function () {
           window.areteJourney("booking_open");
           openBooking();
-        });
+        }, anchor.dataset.saunaRedLight === "true");
       }
     },
     true

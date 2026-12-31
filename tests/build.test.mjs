@@ -77,6 +77,48 @@ test("FloatHelm links become the matching Boulevard links", () => {
   assert.equal(unknown, `href="${routes.widget}"`);
 });
 
+test("service page booking buttons link to the intended Boulevard appointments", () => {
+  const expected = [
+    ["float.html", "/cart/menu/Float Tank/s_cc7f5fd3-a524-4a0d-a9e8-62091ed65ca5"],
+    ["Contrast-Therapy.html", "/cart/menu/Contrast%20Therapy%20%28Cold%20Plunge%2F%20Sauna%29/s_fae2e953-60c5-419d-864a-3407c63a298c"],
+    ["red_light.html", "/cart/menu/Sauna | RLT | Halotherapy/s_7ae386a7-b03b-42f6-bd97-a25d94e59cc2"],
+  ];
+  for (const [page, path] of expected) {
+    const html = read(dist, page);
+    const href = html.match(/class="hero__cta-row"><a href="([^"]+)"/)[1];
+    const target = new URL(href.replaceAll("&amp;", "&"));
+    assert.equal(target.origin, "https://www.joinblvd.com", page);
+    assert.equal(target.searchParams.get("path"), path, page);
+    assert.equal(target.searchParams.get("visitType"), "SELF_VISIT", page);
+    if (page === "float.html") {
+      assert.ok(html.includes(`<a href="${href}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg"><span>Reserve your session`));
+    }
+    if (page === "red_light.html") {
+      const marked = [...html.matchAll(/<a href="([^"]+)" data-sauna-red-light="true"/g)];
+      assert.deepEqual(marked.map(([, link]) => link), Array(4).fill(href));
+    }
+  }
+});
+
+test("sauna and red light prices agree across visible pages and search markup", () => {
+  const redLight = read(dist, "red_light.html");
+  assert.match(redLight, /\$30 sauna \+ \$20 red light add-on/);
+  assert.match(redLight, /<div class="plan__price"[^>]*>\$50<\/div>/);
+  assert.doesNotMatch(redLight, /\$75|5-Pack|\$53 \/ visit|\$189|\$265/);
+  assert.match(redLight, /href="packages\.html#rlt"/);
+  assert.match(read(dist, "sauna.html"), /\$50 total for a 30-minute infrared sauna \(\$30\) and a 20-minute red light add-on \(\$20\)/);
+  const faq = read(dist, "faq.html");
+  assert.match(faq, /\$50 total for a 30-minute sauna \(\$30\) and a 20-minute red light add-on \(\$20\)/);
+  const schema = (html, type) => [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json)).find(entry => entry["@type"] === type);
+  const faqPairing = schema(faq, "FAQPage").mainEntity.find(q => q.name === "How much is sauna with red light, and how do I book it?");
+  assert.match(faqPairing.acceptedAnswer.text, /\$50 total.*\$30.*\$20/);
+  assert.deepEqual(schema(redLight, "Service").offers.map(offer => offer.price), ["20.00", "50.00"]);
+  const packs = schema(read(dist, "packages.html"), "OfferCatalog").itemListElement;
+  assert.equal(packs.find(offer => offer.name === "8 Red Light Therapy Sessions").price, "144");
+  assert.match(read(dist, "llms.txt"), /Sauna \+ red light: \$50 total \(\$30 for a 30-minute sauna \+ \$20 for a 20-minute red light add-on\)/);
+});
+
 test("FAQ page has FAQPage schema in the HTML, one entry per question", () => {
   const src = read(root, "faq.html");
   const groups = JSON.parse(src.match(/<script[^>]*id="faq-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
