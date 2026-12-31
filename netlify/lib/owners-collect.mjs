@@ -10,7 +10,11 @@ const bounds = (week) => ({ startDate: week, endDate: addDays(week, 6) });
 
 async function readJson(fetcher, url, options) {
   const response = await fetcher(url, { ...options, redirect: "error", signal: AbortSignal.timeout(6500) });
-  if (!response.ok) throw new Error("Reporting request failed");
+  if (!response.ok) {
+    const error = new Error("Reporting request failed");
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -56,10 +60,10 @@ async function googleToken(fetcher, env, now) {
   return result.access_token;
 }
 
-export async function collectAnalytics({ week, env, fetcher = fetch, now = Date.now() }) {
-  if (!env.OWNERS_GA_PROPERTY_ID || !env.OWNERS_GA_SERVICE_ACCOUNT) return null;
+export async function collectAnalytics({ week, env, accessToken, fetcher = fetch, now = Date.now() }) {
+  if (!env.OWNERS_GA_PROPERTY_ID || !(accessToken || env.OWNERS_GA_SERVICE_ACCOUNT)) return null;
   if (!/^\d+$/.test(env.OWNERS_GA_PROPERTY_ID)) throw new Error("Invalid Analytics property");
-  const token = await googleToken(fetcher, env, now);
+  const token = accessToken || await googleToken(fetcher, env, now);
   const hostFilter = {
     filter: { fieldName: "hostName", inListFilter: { values: ["floatarete.com", "www.floatarete.com"], caseSensitive: false } },
   };
@@ -84,7 +88,9 @@ export async function collectAnalytics({ week, env, fetcher = fetch, now = Date.
     values: { sessions: count(sessions), users: count(users), views: count(views), ...(sessions > 0 ? { engagement: rate(engagement) } : {}), keyEvents: count(keyEvents) },
     channels: channelRows.map((row) => {
       const [sessions, keyEvents] = asCounts(row.metricValues);
-      return { channel: row.dimensionValues[0].value, sessions, keyEvents };
+      const label = row.dimensionValues[0].value;
+      const channel = label === "AI Assistant" ? "AI Assistants" : label;
+      return { channel, sessions, keyEvents };
     }),
   };
 }
@@ -137,7 +143,7 @@ export async function collectOwnersWeek({ owners, env, now = Date.now(), fetcher
       const hasConnection = source === "ga"
         ? env.OWNERS_GA_PROPERTY_ID && env.OWNERS_GA_SERVICE_ACCOUNT
         : env.OWNERS_EMAILOCTOPUS_KEY && env.OWNERS_EMAILOCTOPUS_LISTS;
-      if (!hasConnection && previous[source]?.attempt?.state === "missing") return;
+      if (!hasConnection && previous[source]?.attempt) return;
       const report = await collect({ week, env, fetcher, now });
       if (report) await owners.importReport({ week, source, asOf: today, ...report }, true);
       else await owners.recordAttempt(week, source, hasConnection ? "failed" : "missing");

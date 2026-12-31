@@ -1,0 +1,67 @@
+name: Owners dashboard website traffic
+
+on:
+  schedule:
+    # First run Wednesday morning Eastern. Retry through Sunday.
+    - cron: '17 14 * * 0,3-6'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: owners-weekly-analytics
+
+env:
+  GOOGLE_PROVIDER: projects/798761336662/locations/global/workloadIdentityPools/arete-owners-github/providers/github-actions
+  GOOGLE_READER: owners-dashboard-ga4-reader@arete-owners-analytics.iam.gserviceaccount.com
+  DASHBOARD_IMPORT_URL: https://floatarete.com/.netlify/functions/owners-analytics
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request short-lived Analytics read access
+        id: analytics
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.GOOGLE_PROVIDER }}
+          service_account: ${{ env.GOOGLE_READER }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: access_token
+          access_token_lifetime: 600s
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
+
+      - name: Authenticate to the private dashboard import
+        id: dashboard
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ env.GOOGLE_PROVIDER }}
+          service_account: ${{ env.GOOGLE_READER }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: id_token
+          id_token_audience: ${{ env.DASHBOARD_IMPORT_URL }}
+
+      - name: Update the most recent completed week
+        env:
+          IMPORT_ID_TOKEN: ${{ steps.dashboard.outputs.id_token }}
+          ANALYTICS_ACCESS_TOKEN: ${{ steps.analytics.outputs.access_token }}
+        run: |
+          node --input-type=module <<'JS'
+          const response = await fetch(process.env.DASHBOARD_IMPORT_URL, {
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(28000),
+            headers: {
+              Authorization: `Bearer ${process.env.IMPORT_ID_TOKEN}`,
+              "Content-Type": "text/plain",
+            },
+            body: process.env.ANALYTICS_ACCESS_TOKEN,
+          });
+          if (response.status !== 204) throw new Error(`Dashboard import returned HTTP ${response.status}`);
+          console.log("Weekly Analytics report verified in the dashboard.");
+          JS
