@@ -112,7 +112,17 @@ test("analytics collection verifies week, timezone, site and report coverage", a
     assert.equal(request.headers.Authorization, "Bearer sample");
     const body = JSON.parse(request.body);
     assert.deepEqual(body.dateRanges, [{ startDate: week, endDate: "2027-01-10" }]);
-    assert.ok(body.dimensionFilter.filter.inListFilter.values.includes("floatarete.com"));
+    const filters = body.dimensionFilter.andGroup?.expressions || [body.dimensionFilter];
+    assert.ok(filters[0].filter.inListFilter.values.includes("floatarete.com"));
+    const dimensions = body.dimensions?.map(({ name }) => name) || [];
+    if (dimensions[0] === "date") {
+      if (dimensions.length > 1) assert.deepEqual(filters[1].filter.inListFilter.values, ["winter-email"]);
+      return Response.json({
+        metadata: { timeZone: "America/New_York" }, rowCount: 1, metricHeaders: body.metrics,
+        rows: [{ dimensionValues: (dimensions.length > 1 ? ["20270104", "winter-email"] : ["20270104"]).map((value) => ({ value })),
+          metricValues: [{ value: dimensions.length > 1 ? "3" : "11" }] }],
+      });
+    }
     const vals = body.dimensions ? ["45", "0"] : ["61", "47", "89", "0.42", "0"];
     return Response.json({
       metadata: { timeZone: "America/New_York", dataLossFromOtherRow: false },
@@ -120,9 +130,14 @@ test("analytics collection verifies week, timezone, site and report coverage", a
       rows: [{ dimensionValues: [{ value: "Email" }], metricValues: vals.map((value) => ({ value })) }],
     });
   };
-  const report = await collectAnalytics({ week, env, fetcher, now });
+  const report = await collectAnalytics({ week, env, fetcher, now, tags: ["winter-email"] });
   assert.deepEqual(report.values, { sessions: 61, users: 47, views: 89, engagement: 4200, keyEvents: 0 });
   assert.deepEqual(report.channels, [{ channel: "Email", sessions: 45, keyEvents: 0 }]);
+  assert.deepEqual(report.traffic, {
+    daily: [{ date: "2027-01-04", sessions: 11 }],
+    campaigns: [{ date: "2027-01-04", tag: "winter-email", sessions: 3 }],
+    queriedTags: ["winter-email"],
+  });
   truncated = true;
   await assert.rejects(collectAnalytics({ week, env, fetcher, now }), /could not be verified/);
 });
@@ -139,8 +154,34 @@ test("the browser shows verified zero, missing data and incomplete rolling cover
     addDays: (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10),
     esc: (value) => value,
   });
-  assert.match(html, /Memberships activated<\/dt><dd>0<\/dd>/);
+  assert.match(html, /Memberships activated<\/dt><dd>0<span class="report-delta report-missing">No comparison/);
   assert.match(html, /Active at week end<\/dt><dd><span class="report-missing">Missing/);
   assert.match(html, /0 of 4 weeks/);
   assert.match(html, /Awaiting verified channel data/);
+});
+
+test("week comparisons use the previous calendar week and color changes according to each metric", async () => {
+  const owners = ownersTools({ now: () => now, store: memoryStore() });
+  await importReport(owners, "studio", { appointments: 20, canceled: 2, prebooked: 4, newClients: 9 });
+  await importReport(owners, "studio", { appointments: 10, canceled: 4, prebooked: 0 }, { week: "2026-12-28" });
+  await importReport(owners, "studio", { newClients: 15 }, { week: "2026-12-21" });
+  await importReport(owners, "email", { openRate: 7500, clickRate: 1000 });
+  await importReport(owners, "email", { openRate: 7000, clickRate: 2000 }, { week: "2026-12-28" });
+  await importReport(owners, "instagram", { views: 100, reach: 0 });
+  const window = {};
+  vm.runInNewContext(readFileSync("owners-reporting.js", "utf8"), { window });
+  const html = window.renderOwnersReports({
+    data: await dashboard(owners), week,
+    day: (date) => date,
+    addDays: (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10),
+    esc: (value) => value,
+  });
+  assert.match(html, /Appointments<\/dt><dd>20<span class="report-delta good"[^>]*>\+100%/);
+  assert.match(html, /Canceled appointments<\/dt><dd>2<span class="report-delta good"[^>]*>−50%/);
+  assert.match(html, /Pre-booked appointments<\/dt><dd>4<span class="report-delta good"[^>]*>From zero/);
+  assert.match(html, /New clients<\/dt><dd>9<span class="report-delta report-missing">No comparison/);
+  assert.match(html, /Unique open rate<\/dt><dd>75%<span class="report-delta good"[^>]*>\+5 pp/);
+  assert.match(html, /Unique click rate<\/dt><dd>10%<span class="report-delta low"[^>]*>−10 pp/);
+  assert.match(html, /Instagram performance/);
+  assert.doesNotMatch(html, /Infinity|∞/);
 });

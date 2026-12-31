@@ -52,13 +52,16 @@
   function render() {
     const w = weekData(S.week), later = S.week < S.data.thisWeek;
     const has = Object.keys(w.numbers).length > 0;
-    $("#app").innerHTML = `<header class="top"><div class="bar"><span class="brand">Areté round-up</span><button class="lnk" id="openplan" style="margin-left:auto">The plan</button><button class="lnk signout" id="signout">Sign out</button></div></header>
+    $("#app").innerHTML = `<header class="top"><div class="bar"><span class="brand">Areté owners</span><button class="lnk" id="openplan" style="margin-left:auto">The plan</button><button class="lnk signout" id="signout">Sign out</button></div></header>
     <main class="round">
       ${S.data.previewNotice ? `<p class="flag">${esc(S.data.previewNotice)}</p>` : ""}
-      <div class="weekbar"><div><h1>${day(w.week)} – ${day(w.ends)}</h1><p>${w.finishedAt ? `Round-up finished ${new Date(w.finishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : S.week === S.data.thisWeek ? "This week is not over yet" : has ? "Ready for the round-up" : "No numbers yet"}</p></div>
+      <div class="weekbar"><div><span class="week-kicker">Owners dashboard</span><h1>${day(w.week)} – ${day(w.ends)}</h1><p>${w.finishedAt ? `Round-up finished ${new Date(w.finishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : S.week === S.data.thisWeek ? "This week is not over yet" : has ? "Ready for the round-up" : "No numbers yet"}</p></div>
       <div class="arrows"><button class="pill" id="prev" aria-label="Week before">←</button><button class="pill" id="next" aria-label="Week after" ${later ? "" : "disabled"}>→</button><button class="btn ${has ? "ghost" : ""}" id="opennumbers">${has ? "Change the numbers" : "Add the numbers"}</button></div></div>
-      <a class="lnk" href="#weekly-reports">Go to weekly business reports</a>
-      ${stand()}${moneyChart()}${inputsOutputs(w)}${window.renderOwnersReports({ data: S.data, week: S.week, day, addDays, esc })}${todoList()}${roundUp(w)}
+      <nav class="report-nav" aria-label="Dashboard sections"><a href="#website-journey">Website &amp; bookings</a><a href="#weekly-reports">Business reports</a><a href="#marketing-activity">Marketing</a><a href="#evaluation">60-day plan</a><a href="#weekly-actions">To-dos</a></nav>
+      ${window.renderOwnersJourney({ data: S.data, week: S.week, day, addDays, esc })}
+      ${window.renderOwnersReports({ data: S.data, week: S.week, day, addDays, esc })}
+      <div id="evaluation" class="dashboard-evaluation">${stand()}${moneyChart()}${inputsOutputs(w)}</div>
+      ${todoList()}${roundUp(w)}
     </main>${sheet(w)}`;
     placeChart();
   }
@@ -134,7 +137,7 @@
     const open = S.data.todos.filter((t) => !t.doneOn).sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
     const done = S.data.todos.filter((t) => t.doneOn).sort((a, b) => b.doneOn.localeCompare(a.doneOn));
     const row = (t) => `<div class="todo ${t.doneOn ? "done" : ""}"><input type="checkbox" id="t-${t.id}" data-tick="${t.id}" ${t.doneOn ? "checked" : ""}><label for="t-${t.id}">${esc(t.text)}${t.doneOn ? `<span class="due">Done ${day(t.doneOn)}</span>` : t.due ? `<span class="due ${t.due < today ? "late" : ""}">${t.due < today ? "Late, was due" : "Due"} ${day(t.due)}</span>` : ""}</label><span class="whose">${esc(t.who)}</span><button class="x" data-remove="${t.id}" aria-label="Remove: ${esc(t.text)}">×</button></div>`;
-    return `<section aria-label="To-dos"><div class="lead"><h2>To-dos</h2>${done.length ? `<button class="lnk" id="showdone">${S.showDone ? "Hide finished" : `Show finished (${done.length})`}</button>` : ""}</div>
+    return `<section id="weekly-actions" aria-label="To-dos"><div class="lead"><h2>To-dos</h2>${done.length ? `<button class="lnk" id="showdone">${S.showDone ? "Hide finished" : `Show finished (${done.length})`}</button>` : ""}</div>
     <form class="addtodo" id="addtodo"><textarea id="todotext" rows="1" aria-label="New to-do" placeholder="Add a to-do. Paste a list to add one per line."></textarea><select id="todowho" aria-label="Who">${S.data.people.map((p) => `<option ${p === (S.who || "Both") ? "selected" : ""}>${p}</option>`).join("")}</select><input class="in" type="date" id="tododue" aria-label="Due date (optional)"><button class="btn">Add</button></form>
     <div class="panel todos">${open.map(row).join("") || '<p class="empty">Nothing open. Add the next step.</p>'}${S.showDone ? done.slice(0, 50).map(row).join("") : ""}</div></section>`;
   }
@@ -238,6 +241,7 @@
   // ---------- Events ----------
   document.addEventListener("click", async (e) => {
     if (e.target.id === "scrim") return closeSheet();
+    const reportWeek = e.target.closest("[data-report-week]"); if (reportWeek) return goTo(reportWeek.dataset.reportWeek);
     const bar = e.target.closest("[data-week]"); if (bar) return goTo(bar.dataset.week);
     const b = e.target.closest("button"); if (!b) return;
     if (b.id === "toastact") { $("#toast").hidden = true; toast.action?.(); }
@@ -249,6 +253,7 @@
     else if (b.id === "savesheet") saveSheet(b);
     else if (b.id === "readreport") readReport($("#report").value);
     else if (b.id === "showdone") { S.showDone = !S.showDone; render(); }
+    else if (b.dataset.removeActivity) save("remove_marketing_activity", { id: b.dataset.removeActivity }, "Activity removed", ({ removed: { id, ...activity } }) => () => save("record_marketing_activity", activity, "Activity restored"));
     else if (b.dataset.finish) { const on = b.dataset.finish === "1"; await settleNote(); save("save_round_up", { week: S.week, finished: on }, on ? "Round-up finished. See you next week." : "Round-up is open again"); }
     else if (b.dataset.remove) save("remove_todo", { id: b.dataset.remove }, "To-do removed", ({ removed }) => () => save("add_todos", { items: [{ text: removed.text, who: removed.who, ...(removed.due ? { due: removed.due } : {}) }] }, "To-do is back"));
     else if (b.id === "signout") { await settleNote(); await fetch(API + "?action=logout", { method: "POST", credentials: "same-origin" }); signInPage(); }
@@ -265,6 +270,14 @@
   document.addEventListener("mouseover", (e) => { if ($("#chart")?.contains(e.target)) tip(e.target.closest("[data-week]")); else if ($(".tip")) tip(null); });
   document.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (e.target.id === "add-activity") {
+      const button = $("button", e.target);
+      button.disabled = true;
+      const { date, type, label, tag } = Object.fromEntries(new FormData(e.target));
+      await save("record_marketing_activity", { date, type, label, ...(tag.trim() ? { tag: tag.trim() } : {}) }, "Activity saved");
+      button.disabled = false;
+      return;
+    }
     if (e.target.id === "addtodo") {
       const items = $("#todotext").value.split("\n").map((x) => x.replace(/^\s*(?:[-*•☐]|\d+[.)])\s+/, "").trim()).filter(Boolean).map((text) => ({ text, who: $("#todowho").value, ...($("#tododue").value ? { due: $("#tododue").value } : {}) }));
       if (!items.length) return $("#todotext").focus();
@@ -301,7 +314,13 @@
 
   // ---------- Start ----------
   async function start() {
-    try { await load(); render(); } catch (error) { if (S.data || !$("#login")) $("#app").innerHTML = `<p class="empty">${esc(error.message)}</p>`; }
+    try {
+      await load();
+      render();
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    } catch (error) {
+      if (S.data || !$("#login")) $("#app").innerHTML = `<p class="empty">${esc(error.message)}</p>`;
+    }
   }
   fetch(API + "?action=me", { credentials: "same-origin" }).then((r) => r.json()).then((me) => { if (me.signedIn) start(); else signInPage(); })
     .catch(() => { $("#app").innerHTML = '<p class="empty">The page could not load. Check the connection and reload it.</p>'; });

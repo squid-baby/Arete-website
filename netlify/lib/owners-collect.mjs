@@ -1,6 +1,8 @@
+import { collectJourney } from "./owners-journey.mjs";
 // The weekly collectors use official reporting APIs and keep aggregate rows only.
 import { sign } from "node:crypto";
 import { addDays, localDate, weekOf } from "./owners-summary.mjs";
+import { activityTag } from "./owners-marketing.mjs";
 
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 const EMAIL_API = "https://emailoctopus.com/api/1.6/";
@@ -60,24 +62,55 @@ async function googleToken(fetcher, env, now) {
   return result.access_token;
 }
 
-export async function collectAnalytics({ week, env, accessToken, fetcher = fetch, now = Date.now() }) {
+export async function collectAnalytics({ week, env, accessToken, fetcher = fetch, now = Date.now(), tags = [], includeJourney = false }) {
   if (!env.OWNERS_GA_PROPERTY_ID || !(accessToken || env.OWNERS_GA_SERVICE_ACCOUNT)) return null;
   if (!/^\d+$/.test(env.OWNERS_GA_PROPERTY_ID)) throw new Error("Invalid Analytics property");
   const token = accessToken || await googleToken(fetcher, env, now);
   const hostFilter = {
     filter: { fieldName: "hostName", inListFilter: { values: ["floatarete.com", "www.floatarete.com"], caseSensitive: false } },
   };
-  const run = (metrics, dimension) => readJson(fetcher, `https://analyticsdata.googleapis.com/v1beta/properties/${env.OWNERS_GA_PROPERTY_ID}:runReport`, {
+  const request = (method, body, action) => readJson(fetcher, `https://analyticsdata.googleapis.com/${method}/properties/${env.OWNERS_GA_PROPERTY_ID}:${action}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      dateRanges: [bounds(week)], dimensionFilter: hostFilter,
-      metrics: metrics.map((name) => ({ name })), limit: 30,
-      ...(dimension ? { dimensions: [{ name: dimension }], orderBys: [{ metric: { metricName: "sessions" }, desc: true }] } : {}),
-    }),
+    body: JSON.stringify(body),
   });
+  const run = (metrics, { dimensions = [], dimensionFilter = hostFilter, limit = 30 } = {}) => request("v1beta", {
+    dateRanges: [bounds(week)], dimensionFilter,
+    metrics: metrics.map((name) => ({ name })), limit,
+    ...(dimensions.length ? { dimensions: dimensions.map((name) => ({ name })), orderBys: [{ metric: { metricName: metrics[0] }, desc: true }] } : {}),
+  }, "runReport");
+  const runFunnel = (body) => request("v1alpha", { dateRanges: [bounds(week)], ...body }, "runFunnelReport");
+  const sessionRows = async (dimensions, options) => {
+    const rows = metricRows(await run(["sessions"], { dimensions, ...options }), ["sessions"]);
+    return rows.map((row) => {
+      const [raw, campaign] = row.dimensionValues.map(({ value }) => value);
+      const date = raw?.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+      if (!date || date < week || date > addDays(week, 6) || !/^20\d{2}-\d{2}-\d{2}$/.test(date)) {
+        throw new Error("Analytics returned a date outside this report");
+      }
+      const sessions = count(number(row.metricValues[0].value));
+      if (campaign === undefined && dimensions.length === 1) return { date, sessions };
+      if (!tags.includes(campaign)) throw new Error("Analytics returned an unrequested campaign");
+      return { date, sessions, tag: campaign };
+    });
+  };
+  const manualCampaign = "sessionManualCampaignName";
+  const safeTags = tags.length <= 20 && tags.every(activityTag);
+  const details = [
+    sessionRows(["date"], { limit: 7 }),
+    safeTags && tags.length ? sessionRows(["date", manualCampaign], {
+      limit: 140,
+      dimensionFilter: { andGroup: { expressions: [
+        hostFilter, { filter: { fieldName: manualCampaign, inListFilter: { values: tags, caseSensitive: true } } },
+      ] } },
+    }) : Promise.resolve(undefined),
+  ];
   const channelFields = ["sessions", "keyEvents"];
-  const [summary, attribution] = await Promise.all([run(googleFields), run(channelFields, "sessionDefaultChannelGroup")]);
+  const [summary, attribution, [daily, campaigns, journey]] = await Promise.all([
+    run(googleFields), run(channelFields, { dimensions: ["sessionDefaultChannelGroup"] }), Promise.allSettled([
+      ...details, includeJourney ? collectJourney({ run, runFunnel, metricRows, hostFilter }) : undefined,
+    ]),
+  ]);
   const [row] = metricRows(summary, googleFields);
   // A report without rows can also mean the wrong property or no tracking.
   if (!row) return null;
@@ -92,6 +125,11 @@ export async function collectAnalytics({ week, env, accessToken, fetcher = fetch
       const channel = label === "AI Assistant" ? "AI Assistants" : label;
       return { channel, sessions, keyEvents };
     }),
+    ...(journey.status === "fulfilled" && journey.value && Object.keys(journey.value).length ? { journey: journey.value } : {}),
+    traffic: {
+      ...(daily.status === "fulfilled" && daily.value.length ? { daily: daily.value } : {}),
+      ...(campaigns.status === "fulfilled" && campaigns.value ? { campaigns: campaigns.value, queriedTags: tags } : {}),
+    },
   };
 }
 
@@ -138,13 +176,16 @@ export async function collectOwnersWeek({ owners, env, now = Date.now(), fetcher
   const week = addDays(weekOf(today), -7);
   const previous = await owners.reportStatus(week);
   await Promise.all(Object.entries({ ga: collectAnalytics, email: collectNewsletter }).map(async ([source, collect]) => {
-    if (previous[source]?.attempt?.state === "received") return;
+    const tags = source === "ga" ? await owners.marketingTags(week) : [];
+    const traffic = previous.ga?.report?.traffic;
+    const missingTraffic = source === "ga" && (!traffic?.daily || tags.some((tag) => !traffic.queriedTags?.includes(tag)));
+    if (previous[source]?.attempt?.state === "received" && !missingTraffic) return;
     try {
       const hasConnection = source === "ga"
         ? env.OWNERS_GA_PROPERTY_ID && env.OWNERS_GA_SERVICE_ACCOUNT
         : env.OWNERS_EMAILOCTOPUS_KEY && env.OWNERS_EMAILOCTOPUS_LISTS;
       if (!hasConnection && previous[source]?.attempt) return;
-      const report = await collect({ week, env, fetcher, now });
+      const report = await collect({ week, env, fetcher, now, tags });
       if (report) await owners.importReport({ week, source, asOf: today, ...report }, true);
       else await owners.recordAttempt(week, source, hasConnection ? "failed" : "missing");
     } catch {

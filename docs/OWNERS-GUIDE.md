@@ -30,12 +30,25 @@ Do not guess a number. Do not enter guest names.
 - Use the reconciled bank or bookkeeping records for bills paid, balance and owner funding. Record these in the existing weekly numbers sheet. Enter only the verified totals. Compare payment processors and books before adding another revenue source so a sale counted in Boulevard cannot appear twice.
 - GA4 totals use the primary site host in the Eastern time zone. Marketing attribution uses GA4’s default session channels and tracked key events. Booking handoffs and actual completed Boulevard bookings are separate measures.
 - Newsletter reporting measures campaign sends during the week. Response rates are unique opens or clicks per campaign send, weighted by sends. The report date shows when the campaign results were checked. Campaign responses can continue to accrue after collection.
+- Instagram figures come from account-level Insights in Meta Business Suite or Instagram’s professional dashboard. Use the same timezone, date range, and reporting view each week. Keep views and weekly reach separate. Weekly reach counts unique accounts and cannot be added across weeks.
+- Comparisons use the prior calendar week. Counts and money use relative percent change. Rates use percentage points. A verified prior zero is shown as “From zero” for a changed count or amount. Green and red show direction for metrics with a clear favorable movement. For context-dependent metrics the comparison remains neutral.
+- Log the date an email went out, an Instagram post was shared, or a promotion started. The traffic comparison covers that day and the following two days, against the same weekdays the week before. It requires figures for all three days in each comparison period. Concurrent marketing activity is flagged.
+- If the link used a unique `utm_campaign` tag, log that exact tag. Weekly collection asks GA4 for daily sitewide sessions and for daily sessions matching those registered tags. Tagged sessions are reported as visits. A sitewide traffic increase is a timing signal and can reflect multiple activities. Log the campaign by the collection week to include the tag in the automatic report.
+
+### Website visits, appointments and shopping
+
+- Service views and Book clicks use only the named public service routes and their known alternate addresses. A person can view a service or click Book more than once. The prior-week comparison uses the same routes.
+- The appointment path starts when someone clicks an appointment link. Continuing records that they proceeded past the booking note to Boulevard. Browsing the cart, gift cards, memberships and packages does not count as starting an appointment.
+- The online shop path counts people who had items in a shopping bag, continued toward payment and were sent to Stripe. The last step means the handoff succeeded. The shop's existing payment and order records supply actual sales.
+- Funnel counts use Google Analytics' closed sequence with up to 30 minutes between steps. Reported drop-off is an observed difference between sequential steps. Some visits cannot be matched because they are outside the window or have no tracking.
+- Boulevard sends its existing `purchase` conversion to the Areté property. The dashboard accepts it for appointments only when Google sees Boulevard’s `location_id` marker and the person had already gone through the tracked website booking path. Google’s “Boulevard booking location” event dimension exposes the marker. Count confirmation only when the matched signal arrives. If multiple URLs for a service have separate booking-user counts, show the total as missing unless a distinct-person count for that service can be verified.
+- The website sends step names and public page paths. It leaves checkout tokens, contact details and payment details out of new tracking events. The private dashboard saves aggregates only.
 
 ### Import approved totals
 
 Call the owners tool `import_weekly_report` with the Monday date, `source`, and its aggregate `values`. `get_dashboard` lists the supported fields for each source. Omit unknown figures. Use whole cents for dollars and use basis points for percentages (one basis point is one hundredth of a percentage point). Use `asOf` for the reporting date when known. GA4 may include default channel totals. The optional `evaluation` field can also fill blank legacy finance numbers from the approved Boulevard or bookkeeping totals. It leaves all previously saved numbers intact.
 
-Verified uploads can be previewed by setting `OWNERS_PREVIEW_REPORT_FILE` to the path of a private file outside the website directory. The file is an array of `import_weekly_report` requests. The local preview keeps the data in memory and uses the local preview password. Never add the export or these totals to a pull request.
+Verified uploads can be previewed by setting `OWNERS_PREVIEW_REPORT_FILE` to the path of a private file outside the website directory. The file is an array of `import_weekly_report` requests, or an object with a `reports` array and optional `activities` and `record` fields. A private snapshot in `record` can supply the existing dashboard history. The local preview keeps the data in memory and uses the local preview password. Never add the export or these totals to a pull request.
 
 ### Automatic collection
 

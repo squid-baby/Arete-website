@@ -1,3 +1,4 @@
+import { SERVICES } from "./owners-journey.mjs";
 // Every job on the owners page, in one place. Two doors call these tools:
 //   functions/owners.mjs      the private page at /owners (owners password)
 //   functions/owners-mcp.mjs  the MCP server for Codex and Claude (owners key)
@@ -9,6 +10,7 @@ import { ShopError } from "./shop-core.mjs";
 import { METRICS, METRIC } from "./owners-metrics.mjs";
 import { readReport } from "./boulevard-report.mjs";
 import { normalizeReport, REPORTS, storeReport } from "./owners-reporting.mjs";
+import { activityTags, ACTIVITY_TYPES, cleanActivity } from "./owners-marketing.mjs";
 import { addDays, leftOver, localDate, neededPerWeek, openingWeek, periods, toKeep, weekOf } from "./owners-summary.mjs";
 
 const RECORD = "round-up";
@@ -74,7 +76,8 @@ export function ownersTools({ store, now = Date.now, guide = "", previewNotice }
       today, thisWeek: weekOf(today), openingWeek: openingWeek(data.weeks, today), previewNotice,
       plan: data.plan, neededPerWeek: neededPerWeek(data.plan), periods: periods(data.plan, data.weeks, today),
       weeks: Object.entries(data.weeks).sort(([a], [b]) => a.localeCompare(b)).map(([week, w]) => ({ week, ends: addDays(week, 6), ...w, toKeep: toKeep(w.numbers), leftOver: leftOver(w.numbers) })),
-      todos: data.todos, metrics: METRICS, people: PEOPLE, reporting, reportSources: REPORTS,
+      todos: data.todos, metrics: METRICS, people: PEOPLE, reporting, reportSources: REPORTS, servicePages: SERVICES,
+      activities: data.activities || [], activityTypes: ACTIVITY_TYPES,
     };
   }
 
@@ -93,10 +96,47 @@ export function ownersTools({ store, now = Date.now, guide = "", previewNotice }
         source: { type: "string", enum: Object.keys(REPORTS) },
         values: { type: "object", description: "Keys for this source from get_dashboard. Cents for money, basis points for rates." },
         channels: { type: "array", items: { type: "object" }, description: "GA4 channel totals only: channel, sessions, optional keyEvents." },
+        journey: { type: "object", description: "Verified service totals and closed website journey counts." },
+        traffic: { type: "object", description: "GA4 session aggregates by date and by date plus registered campaign tag." },
         evaluation: { type: "object", description: "Optional verified legacy finance values for sales or finance. Existing values are kept." },
         asOf: { type: "string", description: "Date the source was checked, YYYY-MM-DD." },
       } },
       run: (input) => importReport(input, false) },
+    { name: "record_marketing_activity", title: "Record a marketing activity", description: "Log a sent email, Instagram post, promotion or other public activity. Add the campaign tag only if the shared link used it. Never enter guest details.",
+      inputSchema: { type: "object", additionalProperties: false, required: ["date", "type", "label"], properties: {
+        date: { type: "string", description: "Activity date in Eastern time, YYYY-MM-DD." },
+        type: { type: "string", enum: Object.keys(ACTIVITY_TYPES) },
+        label: { type: "string", maxLength: 80 },
+        tag: { type: "string", maxLength: 60, description: "The actual utm_campaign value from the link that was shared." },
+      } },
+      run: (input) => {
+        const activity = cleanActivity(input, localDate(now()));
+        return change((data) => {
+          const activities = (data.activities ||= []);
+          const duplicate = activities.find((item) => item.date === activity.date && item.type === activity.type &&
+            item.label === activity.label && item.tag === activity.tag);
+          if (duplicate) return { activity: duplicate };
+          if (activities.length >= 1500) throw new ShopError("The marketing activity log is full.");
+          if (activity.tag && activities.some((item) => item.tag === activity.tag)) {
+            throw new ShopError("This campaign tag is already assigned. Use a distinct tag to measure a separate activity.");
+          }
+          const saved = { ...activity, id: randomUUID() };
+          for (const week of new Set([weekOf(activity.date), weekOf(addDays(activity.date, 2))])) {
+            if (activityTags([...activities, saved], week).length > 20) throw new ShopError("This reporting week already has 20 campaign tags.");
+          }
+          activities.push(saved);
+          return { activity: saved };
+        });
+      } },
+    { name: "remove_marketing_activity", title: "Remove a marketing activity", description: "Remove a mistaken entry from the private activity log. The verified GA4 traffic remains.",
+      inputSchema: { type: "object", additionalProperties: false, required: ["id"], properties: { id: { type: "string" } } },
+      run: ({ id }) => change((data) => {
+        const activities = data.activities || [];
+        const index = activities.findIndex((activity) => activity.id === id);
+        if (index < 0) throw new ShopError("That activity is no longer in the log.", 404);
+        const [removed] = activities.splice(index, 1);
+        return { removed };
+      }) },
     { name: "save_week_numbers", title: "Save a week's numbers", description: "Saves the numbers you give for one week and leaves the others as they are. null clears a number. Money is in cents.",
       inputSchema: { type: "object", properties: { week: WEEK, numbers: { type: "object", additionalProperties: false, properties: Object.fromEntries(METRICS.map((m) => [m.key, { type: ["integer", "null"], description: `${m.label}${m.kind === "money" ? ", in cents" : ""}. ${m.hint}`.trim() }])) } }, required: ["week", "numbers"] },
       run: async (input, who) => {
@@ -183,5 +223,9 @@ export function ownersTools({ store, now = Date.now, guide = "", previewNotice }
       if (entry.attempt?.state !== "received") entry.attempt = { state, at };
     });
   }
-  return { tools, run, importReport, recordAttempt, reportStatus: async (week) => (await read()).data.reporting?.[week] || {} };
+  return {
+    tools, run, importReport, recordAttempt,
+    reportStatus: async (week) => (await read()).data.reporting?.[week] || {},
+    marketingTags: async (week) => activityTags((await read()).data.activities || [], week),
+  };
 }

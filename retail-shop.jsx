@@ -171,6 +171,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
 
   async function checkout() {
     if (fulfillment === "shipping" && !addressForm.current?.reportValidity()) return;
+    if (catalog.mode !== "test") window.areteJourney?.("retail_checkout");
     setCheckoutBusy(true); setCheckoutError("");
     const controller = new AbortController(); checkoutController.current = controller;
     attempt.current ||= window.crypto.randomUUID();
@@ -178,6 +179,7 @@ function ShoppingBag({ catalog, bag, setBag, dialog }) {
       const result = await shopRequest("checkout", { items: bag, fulfillment, memberCode, ...(fulfillment === "shipping" ? { address } : {}), expectedMerchandiseCents: merchandiseCents, attemptId: attempt.current }, controller.signal);
       if (controller.signal.aborted) return;
       if (!/^https:\/\/checkout\.stripe\.com\//.test(result.url || "")) throw new Error("Checkout is temporarily unavailable.");
+      if (catalog.mode !== "test") window.areteJourney?.("retail_payment");
       window.location.assign(result.url);
     } catch (error) { if (error.name !== "AbortError") setCheckoutError(error.message); setCheckoutBusy(false); }
   }
@@ -284,11 +286,15 @@ function useRetailShop() {
       const maximum = preview ? 20 : Math.min(20, variant.stock);
       return old ? current.map((line) => line.variantId === variant.id ? { ...line, quantity: Math.min(maximum, line.quantity + 1) } : line) : [...current, { variantId: variant.id, quantity: 1 }];
     });
+    if (!preview && catalog.mode !== "test") window.areteJourney?.("retail_bag");
     setBagOpen(true);
   };
 
   const bagCount = bag.reduce((sum, line) => sum + line.quantity, 0);
-  const bagButton = <button className="shop-bag-button" onClick={() => setBagOpen(true)} aria-label={`View shopping bag, ${bagCount} items`}>Bag <span>{bagCount}</span></button>;
+  const bagButton = <button className="shop-bag-button" onClick={() => {
+    if (bagCount && !preview && catalog.mode !== "test") window.areteJourney?.("retail_bag");
+    setBagOpen(true);
+  }} aria-label={`View shopping bag, ${bagCount} items`}>Bag <span>{bagCount}</span></button>;
   const bagPanel = <dialog ref={bagDialog} className="shop-bag-dialog" aria-labelledby="shop-bag-title" onClose={() => setBagOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) bagDialog.current.close(); }}><ShoppingBag catalog={catalog} bag={bag} setBag={setBag} dialog={bagDialog} /></dialog>;
   return { catalog, preview, stockChecked, bag, setBag, addToBag, bagButton, bagPanel };
 }

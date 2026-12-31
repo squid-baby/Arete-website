@@ -10,7 +10,11 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-E4KK9FDJ4T');
+    {
+      const analyticsPage = new URL(window.location.href);
+      analyticsPage.searchParams.delete('order');
+      gtag('config', 'G-E4KK9FDJ4T', { page_location: analyticsPage.href });
+    }
   </script>
   <link rel="icon" type="image/png" href="assets/favicon.png?v=1" />
   <link rel="apple-touch-icon" href="assets/favicon.png?v=1" />
