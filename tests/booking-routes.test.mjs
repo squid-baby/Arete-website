@@ -6,10 +6,11 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../booking-notice.js", import.meta.url), "utf8");
 const widget = "https://www.joinblvd.com/b/52268a33-85eb-4646-b0f0-8a61f9510654/widget";
 
-function browser(withWidget = true, pathname = "/") {
+function browser(withWidget = true, pathname = "/", hostname = "floatarete.com") {
   let handleClick;
   const calls = [];
   const dialogs = [];
+  const events = [];
   const makeElement = () => ({
     open: false, buttons: {}, setAttribute() {}, addEventListener() {},
     showModal() { this.open = true; }, close() { this.open = false; },
@@ -19,21 +20,23 @@ function browser(withWidget = true, pathname = "/") {
   });
   const document = {
     head: { appendChild() {} }, body: { appendChild() {} },
+    referrer: "https://floatarete.com/retail?order=example-private-token",
     createElement(tag) { const el = makeElement(); if (tag === "dialog") dialogs.push(el); return el; },
     querySelectorAll: () => [], querySelector: () => ({ parentNode: { insertBefore() {} } }),
     addEventListener(name, fn) { if (name === "click") handleClick = fn; },
   };
-  const location = { href: "https://floatarete.com" + pathname, origin: "https://floatarete.com", pathname, assign: (url) => calls.push({ fallback: url }) };
-  const window = { location, blvd: withWidget ? { openBookingWidget: (options) => calls.push(options.urlParams) } : undefined };
+  const current = new URL(pathname, `https://${hostname}`);
+  const location = { href: current.href, origin: current.origin, pathname: current.pathname, hostname, assign: (url) => calls.push({ fallback: url }) };
+  const window = { location, gtag: (...args) => events.push(JSON.parse(JSON.stringify(args))), blvd: withWidget ? { openBookingWidget: (options) => calls.push(options.urlParams) } : undefined };
   vm.runInNewContext(source, { document, window, URL });
-  function click(href, dataset = {}) {
+  function click(href, dataset = {}, proceed = true) {
     const anchor = { href, dataset };
     handleClick({ button: 0, target: { closest: () => anchor }, preventDefault() {}, stopImmediatePropagation() {} });
     const note = dialogs.find(el => el.open);
-    if (note) note.buttons[".arete-booking-note__continue"].click();
-    return JSON.parse(JSON.stringify(calls.at(-1)));
+    if (note && proceed) note.buttons[".arete-booking-note__continue"].click();
+    return calls.length ? JSON.parse(JSON.stringify(calls.at(-1))) : undefined;
   }
-  return { click };
+  return { click, events };
 }
 
 test("regular booking explicitly resets the gift-card mode and remembered destination", () => {
@@ -68,4 +71,22 @@ test("Book Now on a shop product page opens booking instead of going to the home
   // Product pages use <base href="/">, so the menu's #book-now becomes /#book-now there.
   const page = browser(true, "/shop/fresh-catch-eye-patches");
   assert.deepEqual(page.click("https://floatarete.com/#book-now"), { path: "/cart/menu", visitType: "SELF_VISIT" });
+});
+
+
+test("booking tracking distinguishes clicking, continuing, and gift purchases without sharing private URL details", () => {
+  const page = browser(true, "/float.html?email=person@example.org#other");
+  const gift = widget + "?path=%2Fcart%2Fmenu%2FGift%20Cards%2FGIFT_CARD";
+  page.click(gift);
+  assert.deepEqual(page.events, []);
+  page.click("https://floatarete.com/#book-now", {}, false);
+  assert.deepEqual(page.events.map((event) => event[1]), ["arete_booking_click"]);
+  page.click("https://floatarete.com/#book-now");
+  assert.deepEqual(page.events.map((event) => event[1]), ["arete_booking_click", "arete_booking_click", "arete_booking_open"]);
+  assert.deepEqual(page.events[2], ["event", "arete_booking_open", {
+    send_to: "G-E4KK9FDJ4T", page_location: "https://floatarete.com/float.html", page_referrer: "https://floatarete.com",
+  }]);
+  const preview = browser(true, "/float.html", "preview.example");
+  preview.click("https://preview.example/#book-now");
+  assert.deepEqual(preview.events, []);
 });

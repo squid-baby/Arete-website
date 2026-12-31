@@ -21,20 +21,48 @@ export function sampleRecord(now = Date.now()) {
     };
     const asOf = addDays(week, 9) < today ? addDays(week, 9) : today;
     const report = (values, extra) => ({ report: { values, asOf, ...extra } });
+    const sessions = 600 + i * 20;
+    const daily = [0.12, 0.13, 0.19, 0.15, 0.19, 0.12].map((part, index) => ({
+      date: addDays(week, index), sessions: Math.floor(sessions * part),
+    }));
+    daily.push({ date: addDays(week, 6), sessions: sessions - daily.reduce((total, day) => total + day.sessions, 0) });
     reporting[week] = {
       sales: report({ serviceSales: 135000 + i * 7000, retailSales: 23000 + i * 1300, processingFees: 7100 + i * 100 }),
       studio: report({ appointments: 37 + i * 3, canceled: i % 2, prebooked: 11 + i, newClients: 8 + i, returningClients: 18 + i, returningRate: 6490 + i * 110, utilization: 6120 + i * 180, serviceAverage: 4600 }),
       members: report({ active: 15 + i, started: i % 2, canceled: 0, newSales: 7900 * (i % 2), recurringSales: 15000 + i * 500 }),
-      ga: report({ users: 420 + i * 15, sessions: 600 + i * 20, views: 1160 + i * 47, engagement: 5600 + i * 170, keyEvents: 5 + i }, {
+      ga: report({ users: 420 + i * 15, sessions, views: 1160 + i * 47, engagement: 5600 + i * 170, keyEvents: 5 + i }, {
         automatic: true,
+        journey: {
+          services: {
+            float: { views: 72 + i * 8, clicks: 27 + i, confirmed: 9 + i },
+            massage: { views: 44 + i * 3, clicks: 13 + i, confirmed: 7 },
+            contrast: { views: 23 + i * 2, clicks: 8 + i, confirmed: 3 },
+            sauna: { views: 18 + i * 2, clicks: 5 + i, confirmed: 2 },
+            redLight: { views: 16 + i, clicks: 4, confirmed: 1 },
+            salt: { views: 20 - i, clicks: 3, confirmed: 1 },
+          },
+          booking: { clicked: 66 + i * 3, continued: 53 + i * 2, checkout: 36 + i * 2, confirmed: 27 + i },
+          retail: { bag: 43 + i * 3, clicked: 23 + i, payment: 18 + i },
+          retailMobile: { bag: 27 + i * 2, clicked: 13 + i, payment: 11 + i },
+        },
         channels: [{ channel: "Organic Search", sessions: 410 + i * 15, keyEvents: 4 + i }, { channel: "Direct", sessions: 190 + i * 5, keyEvents: 1 }],
+        traffic: { daily, ...(week === last ? { campaigns: [
+          { date: addDays(week, 2), tag: "winter-email", sessions: 28 },
+          { date: addDays(week, 3), tag: "winter-email", sessions: 22 },
+          { date: addDays(week, 4), tag: "studio-reel", sessions: 19 },
+        ] } : {}) },
       }),
       email: report(i % 2 ? { campaigns: 1, sent: 990, openRate: 3980, clickRate: 285, bounced: 5, unsubscribed: 1 } : { campaigns: 0, sent: 0 }, { automatic: true }),
+      instagram: report({ views: 1250 + i * 310, reach: 620 + i * 100, interactions: 118 + i * 8, follows: i * 3, linkTaps: 11 + i * 2 }),
     };
   });
   const todo = (id, text, who, extra) => ({ id, text, who, added: { at: new Date(now).toISOString(), by: "owner" }, ...extra });
   return {
     plan: { goal: "Sample goal", start: addDays(last, -33), target: 50000, monthlyCosts: 800000 }, weeks, reporting,
+    activities: [
+      { id: "example-email", date: addDays(last, 2), type: "email", label: "Winter newsletter", tag: "winter-email" },
+      { id: "example-instagram", date: addDays(last, 4), type: "instagram", label: "A look inside the studio", tag: "studio-reel" },
+    ],
     todos: [
       todo("a", "Open six quiet times for the test offer", "Jenn", { due: addDays(today, 2) }),
       todo("b", "Check the insurance bill", "Nathan", { due: addDays(today, -1) }),
@@ -55,11 +83,13 @@ export async function previewOwners({ root, origin }) {
   }
   const path = await realpath(privatePath);
   if (path.startsWith(await realpath(root) + sep)) throw new Error("Keep verified weekly reports outside the website folder.");
-  const reports = JSON.parse(await readFile(path, "utf8"));
+  const fixture = JSON.parse(await readFile(path, "utf8"));
+  const { reports, activities = [], record } = Array.isArray(fixture) ? { reports: fixture } : fixture;
   const owners = ownersTools({
-    store: memoryStore(), guide,
-    previewNotice: "Private preview with verified weekly imports. The live scorecard, past weeks and notes stay in their existing owners account.",
+    store: memoryStore(record ? { "round-up": record } : {}), guide,
+    previewNotice: "Private preview with verified December figures.",
   });
   for (const report of reports) await owners.importReport(report, false);
+  for (const activity of activities) await owners.run("record_marketing_activity", activity, { name: "owner" });
   return { env, owners };
 }

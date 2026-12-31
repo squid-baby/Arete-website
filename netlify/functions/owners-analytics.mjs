@@ -35,10 +35,19 @@ export async function handleAnalyticsImport(request, context, {
   if (accessToken.length > 4096 || !/^[\w.~+/-]+=*$/.test(accessToken)) return respond(400);
   const today = localDate(now);
   const week = addDays(weekOf(today), -7);
-  if ((await owners.reportStatus(week)).ga?.attempt?.state === "received") return respond(204);
+  const [previous, tags] = await Promise.all([owners.reportStatus(week), owners.marketingTags(week)]);
+  const ga = previous.ga;
+  const traffic = ga?.report?.traffic;
+  const journey = ga?.report?.journey;
+  const hasCampaigns = tags.every((tag) => traffic?.queriedTags?.includes(tag));
+  const hasBooking = journey?.booking?.confirmed !== undefined;
+  if (ga?.attempt?.state === "received" && traffic?.daily?.length && hasCampaigns &&
+      journey?.services && hasBooking && journey?.retail) return respond(204);
 
   try {
-    const report = await collectAnalytics({ week, env: analyticsEnv, accessToken, fetcher });
+    const report = await collectAnalytics({
+      week, env: analyticsEnv, accessToken, fetcher, tags, includeJourney: true,
+    });
     if (!report) throw new Error("Analytics has no verified rows for the week");
     await owners.importReport({ ...report, source: "ga", week, asOf: today }, true);
     return respond(204);

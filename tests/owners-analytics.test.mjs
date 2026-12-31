@@ -59,16 +59,31 @@ test("the production importer records a successful week once and preserves verif
   let requests = 0;
   const { owners, run } = fixture({ fetcher: async (url, options) => {
     requests++;
-    assert.equal(url, "https://analyticsdata.googleapis.com/v1beta/properties/542930883:runReport");
+    assert.match(url, /^https:\/\/analyticsdata\.googleapis\.com\/v1(?:beta|alpha)\/properties\/542930883:run(?:Funnel)?Report$/);
     assert.equal(options.headers.Authorization, "Bearer read-token");
     const query = JSON.parse(options.body);
     assert.deepEqual(query.dateRanges, [{ startDate: week, endDate: "2027-01-10" }]);
-    const values = query.dimensions ? ["5", "0"] : ["60", "40", "91", "0.45", "0"];
+    if (query.funnel) {
+      const names = query.funnel.steps.map(({ name }) => name);
+      const breakdown = query.funnelBreakdown?.breakdownDimension.name;
+      const groups = breakdown === "pagePath" ? ["RESERVED_TOTAL", "/float.html"] : breakdown ? ["RESERVED_TOTAL", "mobile"] : [undefined];
+      return Response.json({ funnelTable: {
+        dimensionHeaders: [{ name: "funnelStepName" }, ...(breakdown ? [{ name: breakdown }] : [])],
+        metricHeaders: [{ name: "activeUsers" }],
+        rows: groups.flatMap((group) => names.map((name, i) => ({
+          dimensionValues: [{ value: `${i + 1}. ${name}` }, ...(group ? [{ value: group }] : [])],
+          metricValues: [{ value: String((group === "mobile" ? 6 : 12) - i) }],
+        }))),
+      } });
+    }
+    const dim = query.dimensions?.[0]?.name;
+    const dimension = { date: "20270104", pagePath: "/float.html", sessionDefaultChannelGroup: "AI Assistant" }[dim];
+    const values = dim === "sessionDefaultChannelGroup" ? ["5", "0"] : dim ? ["5"] : ["60", "40", "91", "0.45", "0"];
     return Response.json({
       metadata: { timeZone: "America/New_York" },
       rowCount: 1,
       metricHeaders: query.metrics,
-      rows: [{ dimensionValues: [{ value: "AI Assistant" }], metricValues: values.map((value) => ({ value })) }],
+      rows: [{ dimensionValues: [{ value: dimension }], metricValues: values.map((value) => ({ value })) }],
     });
   } });
   await owners.importReport({ week, source: "ga", values: { sessions: 61 } }, false);
@@ -80,9 +95,15 @@ test("the production importer records a successful week once and preserves verif
   assert.deepEqual(report.values, { sessions: 61, users: 40, views: 91, engagement: 4500, keyEvents: 0 });
   assert.deepEqual(report.channels, [{ channel: "AI Assistants", sessions: 5, keyEvents: 0 }]);
   assert.equal(report.automatic, false);
+  assert.deepEqual(report.journey, {
+    services: { float: { views: 5, clicks: 5, confirmed: 9 } },
+    booking: { clicked: 12, continued: 11, checkout: 10, confirmed: 9 },
+    retail: { bag: 12, clicked: 11, payment: 10 },
+    retailMobile: { bag: 6, clicked: 5, payment: 4 },
+  });
   assert.equal(attempt.state, "received");
   assert.equal((await run(request(id))).status, 204);
-  assert.equal(requests, 2);
+  assert.equal(requests, 8);
 });
 
 test("a failed Analytics connection is recorded without replacing the last verified numbers", async () => {
