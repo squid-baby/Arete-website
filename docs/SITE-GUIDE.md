@@ -20,6 +20,7 @@ Read this before you change the shop, the build, `_redirects`, or how pages load
 | Every staff and agent job (one list of tools) | `netlify/lib/shop-admin.mjs` |
 | Staff door (password) and agent door (MCP, agent key) | `netlify/lib/shop-admin-http.mjs`, `netlify/lib/shop-mcp.mjs`, sign-in in `shop-auth.mjs` |
 | Owners page `/owners`: weekly numbers, to-dos, round-up | `owners.html`, `owners.js`, `owners-chart.js`, `owners.css` (shares `admin.css`) |
+| Owners weekly business reports / validation / scheduled collectors | `owners-reporting.js` / `netlify/lib/owners-reporting.mjs` / `netlify/lib/owners-collect.mjs` and `netlify/functions/owners-weekly.mjs` |
 | Owners jobs / sums / Boulevard report reader / list of numbers | `netlify/lib/owners-tools.mjs` / `owners-summary.mjs` / `boulevard-report.mjs` / `owners-metrics.mjs` |
 | Owners doors: own password and agent key, separate from staff | `netlify/lib/owners-doors.mjs`, guide in `docs/OWNERS-GUIDE.md` |
 | Product edits: checks and shop rules / save queue / GitHub | `shop-catalog-edit.mjs` / `shop-drafts.mjs` / `shop-github.mjs` |
@@ -52,6 +53,7 @@ Scripts on one page share their top-level names. The retail page loads `retail-s
 - **Staff page and agent door.** `/admin` (one staff password, 12-hour HttpOnly cookie) and the MCP address `/.netlify/functions/shop-mcp` (agent key) call the same tools in `shop-admin.mjs`, so the rules live in one place. A tool for staff only is marked `staffOnly`.
 - **Product edits from `/admin` or agents** save at once to a queue in Netlify Blobs. Two quiet minutes later, the scheduled function `shop-publish` (every minute, live site only) commits them to `main` on GitHub in one commit, and Netlify rebuilds. Each edit is applied again to the newest files, so hand edits in between are kept. Needs `SHOP_GITHUB_TOKEN`. Taken-out products move to `shop-archive.json`, so their IDs and web addresses are never reused.
 - **Owners page.** `/owners` has its own password, agent key and private storage (`arete-owners-live`). This repository is public: never write a real amount, target or goal in it. `admin.css` styles both private pages, so check both after you change it.
+- **Weekly owner imports.** Use `import_weekly_report` for approved aggregate data. The optional scorecard fields fill only blanks. Scheduled collection requires an explicit production setting and its own read access for each provider. See [OWNERS-GUIDE.md](OWNERS-GUIDE.md).
 - The product list block is written in one fixed format (`serializeCatalog` in `shop-catalog-edit.mjs`): 2-space JSON. Keep that format when you edit it by hand, so the next saved edit changes only its own lines.
 - Checkout settings are in Netlify's private settings, not in the code. `docs/SHOP-HANDOFF.md` holds setup history. Parts of it are out of date: check the code before you trust it.
 

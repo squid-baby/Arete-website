@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { ShopError } from "./shop-core.mjs";
 import { METRICS, METRIC } from "./owners-metrics.mjs";
 import { readReport } from "./boulevard-report.mjs";
+import { normalizeReport, REPORTS, storeReport } from "./owners-reporting.mjs";
 import { addDays, leftOver, localDate, neededPerWeek, openingWeek, periods, toKeep, weekOf } from "./owners-summary.mjs";
 
 const RECORD = "round-up";
@@ -47,7 +48,7 @@ function object(value, name) {
   return value;
 }
 
-export function ownersTools({ store, now = Date.now, guide = "" }) {
+export function ownersTools({ store, now = Date.now, guide = "", previewNotice }) {
   async function read() {
     const entry = await store.getWithMetadata(RECORD, { type: "json", consistency: "strong" });
     return { data: entry?.data || empty(), etag: entry?.etag };
@@ -68,11 +69,12 @@ export function ownersTools({ store, now = Date.now, guide = "" }) {
 
   function view(data) {
     const today = localDate(now());
+    const reporting = data.reporting || {};
     return {
-      today, thisWeek: weekOf(today), openingWeek: openingWeek(data.weeks, today),
+      today, thisWeek: weekOf(today), openingWeek: openingWeek(data.weeks, today), previewNotice,
       plan: data.plan, neededPerWeek: neededPerWeek(data.plan), periods: periods(data.plan, data.weeks, today),
       weeks: Object.entries(data.weeks).sort(([a], [b]) => a.localeCompare(b)).map(([week, w]) => ({ week, ends: addDays(week, 6), ...w, toKeep: toKeep(w.numbers), leftOver: leftOver(w.numbers) })),
-      todos: data.todos, metrics: METRICS, people: PEOPLE,
+      todos: data.todos, metrics: METRICS, people: PEOPLE, reporting, reportSources: REPORTS,
     };
   }
 
@@ -85,6 +87,16 @@ export function ownersTools({ store, now = Date.now, guide = "" }) {
     { name: "read_boulevard_report", title: "Read a Boulevard Sales Summary", readOnly: true, description: "Finds the week's money in the text of a Boulevard Sales Summary (CSV or copied page). Saves nothing. Show the owner the numbers and warnings, then use save_week_numbers.",
       inputSchema: { type: "object", properties: { text: { type: "string" }, week: WEEK }, required: ["text"] },
       run: async ({ text: report, week }) => readReport(report, week === undefined ? undefined : monday(week)) },
+    { name: "import_weekly_report", title: "Import verified weekly totals", description: "Owners only. Saves aggregate totals for one completed week. Omit unknown values. An optional evaluation block fills blank scorecard fields only. Get supported fields and units from get_dashboard.",
+      inputSchema: { type: "object", additionalProperties: false, required: ["week", "source", "values"], properties: {
+        week: { type: "string", description: "Monday of the completed week, YYYY-MM-DD." },
+        source: { type: "string", enum: Object.keys(REPORTS) },
+        values: { type: "object", description: "Keys for this source from get_dashboard. Cents for money, basis points for rates." },
+        channels: { type: "array", items: { type: "object" }, description: "GA4 channel totals only: channel, sessions, optional keyEvents." },
+        evaluation: { type: "object", description: "Optional verified legacy finance values for sales or finance. Existing values are kept." },
+        asOf: { type: "string", description: "Date the source was checked, YYYY-MM-DD." },
+      } },
+      run: (input) => importReport(input, false) },
     { name: "save_week_numbers", title: "Save a week's numbers", description: "Saves the numbers you give for one week and leaves the others as they are. null clears a number. Money is in cents.",
       inputSchema: { type: "object", properties: { week: WEEK, numbers: { type: "object", additionalProperties: false, properties: Object.fromEntries(METRICS.map((m) => [m.key, { type: ["integer", "null"], description: `${m.label}${m.kind === "money" ? ", in cents" : ""}. ${m.hint}`.trim() }])) } }, required: ["week", "numbers"] },
       run: async (input, who) => {
@@ -158,5 +170,18 @@ export function ownersTools({ store, now = Date.now, guide = "" }) {
     if (!tool) throw new ShopError(`Unknown tool "${name}". Call read_me_first for the list of tools.`, 404);
     return tool.run(input === undefined ? {} : object(input, "Tool input"), who);
   }
-  return { tools, run };
+  function importReport(input, automatic) {
+    const report = normalizeReport(input, localDate(now()));
+    const at = new Date(now()).toISOString();
+    return change((data) => storeReport(data, report, { at, automatic }));
+  }
+  async function recordAttempt(week, source, state) {
+    const at = new Date(now()).toISOString();
+    await change((data) => {
+      const reporting = (data.reporting ||= {});
+      const entry = ((reporting[week] ||= {})[source] ||= {});
+      if (entry.attempt?.state !== "received") entry.attempt = { state, at };
+    });
+  }
+  return { tools, run, importReport, recordAttempt, reportStatus: async (week) => (await read()).data.reporting?.[week] || {} };
 }
