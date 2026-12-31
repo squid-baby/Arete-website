@@ -126,15 +126,20 @@
   // Record only the step and its public page. The booking or payment
   // provider still handles the transaction itself.
   var journeySteps = ["booking_click", "booking_open", "retail_bag", "retail_checkout", "retail_payment"];
-  window.areteJourney = function (step) {
+  var bookingOffers = ["float_60", "contrast", "sauna_red_light"];
+  window.areteJourney = function (step, offer) {
     if (!journeySteps.includes(step) || !/^(www\.)?floatarete\.com$/i.test(window.location.hostname) ||
         typeof window.gtag !== "function") return;
     try {
-      window.gtag("event", "arete_" + step, {
+      var fields = {
         send_to: GA_MEASUREMENT_ID,
         page_location: window.location.origin + window.location.pathname,
         page_referrer: document.referrer ? new URL(document.referrer).origin : ""
-      });
+      };
+      window.gtag("event", "arete_" + step, fields);
+      if ((step === "booking_click" || step === "booking_open") && bookingOffers.includes(offer)) {
+        window.gtag("event", "arete_" + step + "_" + offer, fields);
+      }
     } catch (error) { /* Booking and checkout work even when Analytics is unavailable. */ }
   };
 
@@ -245,11 +250,13 @@
       event.stopImmediatePropagation();
       if (isPurchase) openBooking();
       else {
-        window.areteJourney("booking_click");
+        var addRedLight = anchor.dataset.saunaRedLight === "true";
+        var offer = addRedLight ? "sauna_red_light" : anchor.dataset.bookingOffer;
+        window.areteJourney("booking_click", offer);
         showBookingNotice(function () {
-          window.areteJourney("booking_open");
+          window.areteJourney("booking_open", offer);
           openBooking();
-        }, anchor.dataset.saunaRedLight === "true");
+        }, addRedLight);
       }
     },
     true

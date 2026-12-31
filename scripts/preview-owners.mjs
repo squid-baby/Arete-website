@@ -42,6 +42,11 @@ export function sampleRecord(now = Date.now()) {
             salt: { views: 20 - i, clicks: 3, confirmed: 1 },
           },
           booking: { clicked: 66 + i * 3, continued: 53 + i * 2, checkout: 36 + i * 2, confirmed: 27 + i },
+          bookingButtons: {
+            float_60: { clicks: 17 + i, path: { clicked: 14 + i, continued: 11 + i, checkout: 7 + i, confirmed: 4 + i } },
+            contrast: { clicks: 11 + i, path: { clicked: 9 + i, continued: 8 + i, checkout: 5 + i, confirmed: 2 + i } },
+            sauna_red_light: { clicks: 8 + i, path: { clicked: 7 + i, continued: 5 + i } },
+          },
           retail: { bag: 43 + i * 3, clicked: 23 + i, payment: 18 + i },
           retailMobile: { bag: 27 + i * 2, clicked: 13 + i, payment: 11 + i },
         },

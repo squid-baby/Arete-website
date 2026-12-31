@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { collectAnalytics } from "../lib/owners-collect.mjs";
+import { BOOKING_BUTTONS } from "../lib/owners-journey.mjs";
 import { ownersRuntime } from "../lib/owners-runtime.mjs";
 import { addDays, localDate, weekOf } from "../lib/owners-summary.mjs";
 
@@ -41,9 +42,13 @@ export async function handleAnalyticsImport(request, context, {
   const journey = ga?.report?.journey;
   const hasCampaigns = tags.every((tag) => traffic?.queriedTags?.includes(tag));
   const hasBooking = journey?.booking?.confirmed !== undefined;
+  const hasBookingButtons = Object.keys(BOOKING_BUTTONS).every((id) => {
+    const row = journey?.bookingButtons?.[id];
+    return row?.clicks !== undefined && (row.clicks === 0 || row.path?.confirmed !== undefined);
+  });
   if (ga?.attempt?.state === "received" && traffic?.daily?.length && hasCampaigns &&
       traffic.sources?.referral && traffic.sources?.ai &&
-      journey?.services && hasBooking && journey?.retail) return respond(204);
+      journey?.services && hasBooking && hasBookingButtons && journey?.retail) return respond(204);
 
   try {
     const report = await collectAnalytics({

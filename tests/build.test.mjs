@@ -91,7 +91,12 @@ test("service page booking buttons link to the intended Boulevard appointments",
     assert.equal(target.searchParams.get("path"), path, page);
     assert.equal(target.searchParams.get("visitType"), "SELF_VISIT", page);
     if (page === "float.html") {
-      assert.ok(html.includes(`<a href="${href}" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg"><span>Reserve your session`));
+      const marked = [...html.matchAll(/<a href="([^"]+)" data-booking-offer="float_60"/g)];
+      assert.deepEqual(marked.map(([, link]) => link), Array(3).fill(href));
+    }
+    if (page === "Contrast-Therapy.html") {
+      const marked = [...html.matchAll(/<a href="([^"]+)" data-booking-offer="contrast"/g)];
+      assert.deepEqual(marked.map(([, link]) => link), Array(2).fill(href));
     }
     if (page === "red_light.html") {
       const marked = [...html.matchAll(/<a href="([^"]+)" data-sauna-red-light="true"/g)];

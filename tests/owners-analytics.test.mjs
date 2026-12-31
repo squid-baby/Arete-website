@@ -83,6 +83,12 @@ test("the production importer records a successful week once and preserves verif
         metricValues: [{ value: "3" }, { value: "2" }] }],
     });
     const dim = query.dimensions?.[0]?.name;
+    if (dim === "eventName") return Response.json({
+      metadata: { timeZone: "America/New_York" }, rowCount: 3, metricHeaders: query.metrics,
+      rows: ["float_60", "contrast", "sauna_red_light"].map(id => ({
+        dimensionValues: [{ value: `arete_booking_click_${id}` }], metricValues: [{ value: "13" }],
+      })),
+    });
     const dimension = { date: "20270104", pagePath: "/float.html", sessionDefaultChannelGroup: "AI Assistant" }[dim];
     const values = dim === "sessionDefaultChannelGroup" ? ["5", "0"] : dim ? ["5"] : ["60", "40", "91", "0.45", "0"];
     return Response.json({
@@ -106,10 +112,13 @@ test("the production importer records a successful week once and preserves verif
     booking: { clicked: 12, continued: 11, checkout: 10, confirmed: 9 },
     retail: { bag: 12, clicked: 11, payment: 10 },
     retailMobile: { bag: 6, clicked: 5, payment: 4 },
+    bookingButtons: Object.fromEntries(["float_60", "contrast", "sauna_red_light"].map(id => [id, {
+      clicks: 13, path: { clicked: 12, continued: 11, checkout: 10, confirmed: 9 },
+    }])),
   });
   assert.equal(attempt.state, "received");
   assert.equal((await run(request(id))).status, 204);
-  assert.equal(requests, 9);
+  assert.equal(requests, 13);
   assert.deepEqual(report.traffic.sources, { referral: [], ai: [{ source: "chatgpt.com", sessions: 3, engagedSessions: 2 }] });
 });
 

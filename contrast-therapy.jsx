@@ -211,7 +211,7 @@ function Hero({ mobile, copy }) {
         <p className="hero__lede">{copy.heroLede}</p>
 
         <div className="hero__cta-row">
-          <a href={BOOK.single} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
+          <a href={BOOK.single} data-booking-offer="contrast" target="_blank" rel="noopener noreferrer" className="btn btn--primary">
             <span>BOOK A SESSION</span>
             <IconArrow />
           </a>
@@ -400,7 +400,7 @@ function Pricing({ mobile }) {
               <sup style={{ fontSize: "0.45em", verticalAlign: "0.55em", marginRight: "0.04em", opacity: 0.7 }}>$</sup>{p.price}{p.priceSuffix && <span style={{ fontSize: "0.55em", verticalAlign: "0.4em", opacity: 0.7 }}>{p.priceSuffix}</span>}
             </div>
             <p style={{ height: "30px", padding: "0px", margin: "40px 0px 45px" }}>{p.note}</p>
-            <a href={p.link || BOOK.general} target={p.link && p.link.startsWith("http") ? "_blank" : undefined} rel="noopener" className="plan__link">Reserve <IconArrow size={12} /></a>
+            <a href={p.link || BOOK.general} data-booking-offer={p.link === BOOK.single ? "contrast" : undefined} target={p.link && p.link.startsWith("http") ? "_blank" : undefined} rel="noopener" className="plan__link">Reserve <IconArrow size={12} /></a>
           </div>
         )}
       </div>
