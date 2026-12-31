@@ -33,7 +33,8 @@ test("Nodpod is one product with a color choice, and every color keeps its stock
 
 test("private shipping weights still match a product option", () => {
   const shipping = JSON.parse(readFileSync(join(root, "shop-shipping.json"), "utf8"));
-  const variants = new Set(catalog.products.flatMap((product) => product.variants.map((variant) => variant.id)));
+  const archived = JSON.parse(readFileSync(join(root, "shop-archive.json"), "utf8"));
+  const variants = new Set([...catalog.products, ...archived.products].flatMap((product) => product.variants.map((variant) => variant.id)));
   for (const id of Object.keys(shipping.weightsOz || {})) assert.ok(variants.has(id), `shipping weight ${id} has no product option`);
 });
 
@@ -57,11 +58,13 @@ test("text with quotes and ampersands is escaped in the page head", () => {
 });
 
 test("product schema: one price is an Offer, a price range is an AggregateOffer", () => {
-  assert.equal(productSchema(bySlug("fresh-catch-eye-patches")).offers.price, "13.99");
-  const ornaments = productSchema(bySlug("dandarah-blown-glass-ornaments"));
-  assert.equal(ornaments.offers["@type"], "AggregateOffer");
-  assert.equal(ornaments.offers.lowPrice, "25.00");
-  assert.equal(ornaments.offers.highPrice, "44.00");
+  const product = bySlug("fresh-catch-eye-patches");
+  assert.equal(productSchema(product).offers.price, "13.99");
+  const variant = product.variants[0];
+  const range = productSchema({ ...product, variants: [variant, { ...variant, id: "sample-option", priceCents: 4400 }] });
+  assert.equal(range.offers["@type"], "AggregateOffer");
+  assert.equal(range.offers.lowPrice, "13.99");
+  assert.equal(range.offers.highPrice, "44.00");
   assert.equal(productSchema(bySlug("nodpod-weighted-sleep-mask")).sku, undefined, "several colors share one page, so no single SKU");
 });
 

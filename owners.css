@@ -106,3 +106,18 @@ table.weeks{border-collapse:collapse;width:100%;font-size:15px;font-variant-nume
 }
 @media(max-width:480px){.bar{gap:4px}.bar .brand{font-size:19px}.bar .lnk{padding:0 6px}}
 @media(max-width:420px){.nf{grid-template-columns:minmax(0,1fr) 124px}}
+
+/* Weekly aggregates. The scorecard above still uses the existing round-up layout. */
+.weekly-reports { scroll-margin-top: 80px; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 12px; align-items: start; }
+.report-panel { padding: 16px; }
+.report-panel h3, .report-detail h3 { margin: 0 0 4px; }
+.report-metrics { margin: 14px 0 10px; }
+.report-metrics div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.report-metrics dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.report-missing { color: var(--mute); font-size: .85em; }
+.report-status { margin: 0; color: var(--mute); font-size: .85rem; }
+.report-detail { padding: 16px; }
+.report-detail .scroll { margin-top: 12px; }
+.report-table { width: 100%; }
+.report-table thead small { font-weight: normal; white-space: nowrap; }

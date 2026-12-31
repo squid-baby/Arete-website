@@ -23,6 +23,34 @@ A private page for Areté's two owners at floatarete.com/owners. It keeps each w
 
 Do not guess a number. Do not enter guest names.
 
+## Weekly business reports
+
+- The existing 60-day plan, checks, history, and meeting notes use the same record and calculation rules. The added reports store dated aggregates in that record. Missing figures remain blank. Verified zeros are shown as zero. A rolling total requires all four Monday–Sunday weeks.
+- Boulevard Sales summary supplies service and retail sales excluding tax, processing fees, and new and recurring membership sales. Service sales exclude services redeemed with vouchers. Business summary supplies appointment counts, new and returning clients, and staff utilization. Membership event summary supplies week-end active memberships and membership events. Activations and all appointments have different definitions from Nathan’s evaluation metrics.
+- Use the reconciled bank or bookkeeping records for bills paid, balance and owner funding. Record these in the existing weekly numbers sheet. Enter only the verified totals. Compare payment processors and books before adding another revenue source so a sale counted in Boulevard cannot appear twice.
+- GA4 totals use the primary site host in the Eastern time zone. Marketing attribution uses GA4’s default session channels and tracked key events. Booking handoffs and actual completed Boulevard bookings are separate measures.
+- Newsletter reporting measures campaign sends during the week. Response rates are unique opens or clicks per campaign send, weighted by sends. The report date shows when the campaign results were checked. Campaign responses can continue to accrue after collection.
+
+### Import approved totals
+
+Call the owners tool `import_weekly_report` with the Monday date, `source`, and its aggregate `values`. `get_dashboard` lists the supported fields for each source. Omit unknown figures. Use whole cents for dollars and use basis points for percentages (one basis point is one hundredth of a percentage point). Use `asOf` for the reporting date when known. GA4 may include default channel totals. The optional `evaluation` field can also fill blank legacy finance numbers from the approved Boulevard or bookkeeping totals. It leaves all previously saved numbers intact.
+
+Verified uploads can be previewed by setting `OWNERS_PREVIEW_REPORT_FILE` to the path of a private file outside the website directory. The file is an array of `import_weekly_report` requests. The local preview keeps the data in memory and uses the local preview password. Never add the export or these totals to a pull request.
+
+### Automatic collection
+
+The production job starts Wednesday morning Eastern for the previous Monday–Sunday week. It retries missing or failed collections through Sunday and skips sources already collected. A failed run leaves previously verified figures available. Previews never run live collection.
+
+| Private setting | How it is used |
+| --- | --- |
+| `OWNERS_WEEKLY_COLLECTION` | Set to `1` in production after the owners approve collection. |
+| `OWNERS_GA_PROPERTY_ID` | Numeric ID of the Areté GA4 property. Verify the site's stream and the property’s Eastern reporting time zone. |
+| `OWNERS_GA_SERVICE_ACCOUNT` | Google service account JSON with viewer access to that GA4 property. Enable the Analytics Data API for the service account project. |
+| `OWNERS_EMAILOCTOPUS_KEY` | EmailOctopus API v1 key for reading campaign reports. The collector requests campaign summaries and never requests recipient activity. |
+| `OWNERS_EMAILOCTOPUS_LISTS` | Comma-separated IDs of the approved Areté newsletter lists. Campaigns sent to more than one of these lists are counted once. |
+
+Set the credentials in Netlify’s private production function settings. Confirm the first collected week against the provider’s reports. Keep Boulevard and bank imports on the verified export path until the appropriate private reporting connection is confirmed. Boulevard has a native Schedule option on its reports. Direct dashboard collection through its reporting API requires an installed app with reporting access. Approve delivery and verify the exported date range before enabling a recurring Boulevard import.
+
 ## Connect an agent
 - Address: `https://floatarete.com/.netlify/functions/owners-mcp`
 - Header: `Authorization: Bearer <OWNERS_AGENT_KEY>`. Optional: `X-Agent-Name: codex` or `claude`.

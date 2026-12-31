@@ -54,9 +54,11 @@
     const has = Object.keys(w.numbers).length > 0;
     $("#app").innerHTML = `<header class="top"><div class="bar"><span class="brand">Areté round-up</span><button class="lnk" id="openplan" style="margin-left:auto">The plan</button><button class="lnk signout" id="signout">Sign out</button></div></header>
     <main class="round">
+      ${S.data.previewNotice ? `<p class="flag">${esc(S.data.previewNotice)}</p>` : ""}
       <div class="weekbar"><div><h1>${day(w.week)} – ${day(w.ends)}</h1><p>${w.finishedAt ? `Round-up finished ${new Date(w.finishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : S.week === S.data.thisWeek ? "This week is not over yet" : has ? "Ready for the round-up" : "No numbers yet"}</p></div>
       <div class="arrows"><button class="pill" id="prev" aria-label="Week before">←</button><button class="pill" id="next" aria-label="Week after" ${later ? "" : "disabled"}>→</button><button class="btn ${has ? "ghost" : ""}" id="opennumbers">${has ? "Change the numbers" : "Add the numbers"}</button></div></div>
-      ${stand()}${moneyChart()}${inputsOutputs(w)}${todoList()}${roundUp(w)}
+      <a class="lnk" href="#weekly-reports">Go to weekly business reports</a>
+      ${stand()}${moneyChart()}${inputsOutputs(w)}${window.renderOwnersReports({ data: S.data, week: S.week, day, addDays, esc })}${todoList()}${roundUp(w)}
     </main>${sheet(w)}`;
     placeChart();
   }

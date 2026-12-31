@@ -68,7 +68,8 @@ createServer(async (incoming, outgoing) => {
 }).listen(port, "127.0.0.1", () => {
   console.log(`Shop preview: ${origin}/retail.html#shop (payments disabled)`);
   console.log(`Staff page: ${origin}/admin (password: ${PREVIEW_PASSWORD}, sample data only)`);
-  console.log(`Owners page: ${origin}/owners (password: ${PREVIEW_OWNERS_PASSWORD}, sample data only)`);
+  const ownersData = process.env.OWNERS_PREVIEW_REPORT_FILE ? "verified imports in memory" : "sample data only";
+  console.log(`Owners page: ${origin}/owners (password: ${PREVIEW_OWNERS_PASSWORD}, ${ownersData})`);
   console.log(`Agent door (MCP): ${origin}/.netlify/functions/shop-mcp (key: ${PREVIEW_AGENT_KEY})`);
   const first = catalog.products[0];
   if (first) console.log(`Product page example: ${origin}/shop/${first.slug}`);
