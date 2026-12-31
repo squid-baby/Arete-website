@@ -39,17 +39,17 @@ Verified uploads can be previewed by setting `OWNERS_PREVIEW_REPORT_FILE` to the
 
 ### Automatic collection
 
-The production job starts Wednesday morning Eastern for the previous Monday–Sunday week. It retries missing or failed collections through Sunday and skips sources already collected. A failed run leaves previously verified figures available. Previews never run live collection.
+Automatic collection starts Wednesday morning Eastern for the previous Monday–Sunday week. It retries missing or failed collections through Sunday and skips sources already collected. A failed run leaves previously verified figures available. Previews never run live collection.
 
 | Private setting | How it is used |
 | --- | --- |
 | `OWNERS_WEEKLY_COLLECTION` | Set to `1` in production after the owners approve collection. |
-| `OWNERS_GA_PROPERTY_ID` | Numeric ID of the Areté GA4 property. Verify the site's stream and the property’s Eastern reporting time zone. |
-| `OWNERS_GA_SERVICE_ACCOUNT` | Google service account JSON with viewer access to that GA4 property. Enable the Analytics Data API for the service account project. |
 | `OWNERS_EMAILOCTOPUS_KEY` | EmailOctopus API v1 key for reading campaign reports. The collector requests campaign summaries and never requests recipient activity. |
 | `OWNERS_EMAILOCTOPUS_LISTS` | Comma-separated IDs of the approved Areté newsletter lists. Campaigns sent to more than one of these lists are counted once. |
 
-Set the credentials in Netlify’s private production function settings. Confirm the first collected week against the provider’s reports. Keep Boulevard and bank imports on the verified export path until the appropriate private reporting connection is confirmed. Boulevard has a native Schedule option on its reports. Direct dashboard collection through its reporting API requires an installed app with reporting access. Approve delivery and verify the exported date range before enabling a recurring Boulevard import.
+Website traffic is collected by the Areté GitHub workflow on the live site. Google issues short-lived credentials only to that workflow on the main branch. The reporting account has Viewer access to property 542930883, with cost and revenue metrics restricted. The live function fetches totals for the FloatArete hostname and writes only the completed week’s Analytics report. To check or retry collection, open the Owners dashboard website traffic workflow under GitHub Actions and run it from main. The workflow logs show completion without exposing the report. Confirm the first collected week against Analytics.
+
+Set the newsletter credentials in Netlify’s private production function settings. Keep Boulevard and bank imports on the verified export path until the appropriate private reporting connection is confirmed. Boulevard has a native Schedule option on its reports. Direct dashboard collection through its reporting API requires an installed app with reporting access. Approve delivery and verify the exported date range before enabling a recurring Boulevard import.
 
 ## Connect an agent
 - Address: `https://floatarete.com/.netlify/functions/owners-mcp`
