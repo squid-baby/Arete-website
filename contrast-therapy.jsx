@@ -4,7 +4,6 @@ const { useState, useEffect, useRef } = React;
 // ---------- Booking links (Boulevard routes are upgraded site-wide) ----------
 const BOOK = {
   general: "https://aretefloattank.floathelm.com/booking",
-  session: "https://aretefloattank.floathelm.com/booking/2026/5/27",
   newGuest: "https://aretefloattank.floathelm.com/store/services/1245698",
   single: "https://aretefloattank.floathelm.com/store/services/1221833",
   twoPerson: "https://aretefloattank.floathelm.com/store/services/1232408"
@@ -212,7 +211,7 @@ function Hero({ mobile, copy }) {
         <p className="hero__lede">{copy.heroLede}</p>
 
         <div className="hero__cta-row">
-          <a href={BOOK.session} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
+          <a href={BOOK.single} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
             <span>BOOK A SESSION</span>
             <IconArrow />
           </a>

@@ -67,7 +67,7 @@ test("llms.txt prices match the service pages", () => {
   const llms = read("llms.txt");
   // The price a service page shows on the pricing card whose name starts with `card`.
   const cardPrice = (file, card) => {
-    const m = read(file).match(new RegExp(`name: "${card}[^"]*", price: "\\$?(\\d+)"`));
+    const m = read(file).match(new RegExp(`name: "${card}[^"]*", price: "?\\$?(\\d+)"?,`));
     assert.ok(m, `${file}: no pricing card named "${card}"`);
     return m[1];
   };
@@ -77,9 +77,8 @@ test("llms.txt prices match the service pages", () => {
     ["massage-therapy.jsx", "60 Min", (p) => `60 min $${p}`],
     ["massage-therapy.jsx", "75 Min", (p) => `75 min $${p}`],
     ["massage-therapy.jsx", "90 Min", (p) => `90 min $${p}`],
-    ["red-light-therapy.jsx", "First Light", (p) => `first visit $${p}; single`],
-    ["red-light-therapy.jsx", "Single Red Light", (p) => `single $${p}`],
-    ["red-light-therapy.jsx", "Sauna \\+ Red Light", (p) => `sauna + red light $${p}`],
+    ["red-light-therapy.jsx", "Single Red Light", (p) => `Red light therapy: 20 min $${p}`],
+    ["red-light-therapy.jsx", "8 Red Light Sessions", (p) => `eight 20-minute sessions $${p}`],
   ];
   for (const [file, card, text] of expected) {
     const line = text(cardPrice(file, card));

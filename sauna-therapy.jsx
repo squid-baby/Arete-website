@@ -225,9 +225,9 @@ function PairsWith({ mobile }) {
   {
     kicker: "Stack 1",
     name: "Red Light Therapy",
-    body: "Pair a 30-minute infrared session with a red-light protocol, same warm room, complementary mechanism. Mitochondrial repair on top of cellular detox.",
-    href: "#",
-    cta: "Read about red light"
+    body: "Add 20 minutes of red light to your 30-minute infrared sauna.",
+    href: "red_light.html#bundle",
+    cta: "See sauna + red light"
   },
   {
     kicker: "Stack 2",
@@ -321,6 +321,7 @@ function Pricing({ mobile }) {
       <div className="pricing__head">
         <span className="pricing__kicker">Simple pricing</span>
         <h2>Choose fifteen or thirty minutes.</h2>
+        <p>$50 total for a 30-minute infrared sauna ($30) and a 20-minute red light add-on ($20). <a href="red_light.html#bundle">See sauna + red light</a>.</p>
       </div>
       <div className="pricing__grid">
         {plans.map((p, i) =>

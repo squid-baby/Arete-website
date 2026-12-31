@@ -4,11 +4,12 @@ const { useState, useEffect, useRef } = React;
 // ---------- Booking links (Boulevard routes are upgraded site-wide) ----------
 const BOOK = {
   general: "https://aretefloattank.floathelm.com/booking",
-  comboBundle: "https://aretefloattank.floathelm.com/store/services/1234610",
-  separateStack: "https://aretefloattank.floathelm.com/store/services/1211368",
   redLight: "https://aretefloattank.floathelm.com/store/services/1211439",
   sauna30: "https://aretefloattank.floathelm.com/store/services/1202786"
 };
+const SAUNA_RED_LIGHT = { sauna: 30, addOn: 20 };
+const SAUNA_RED_LIGHT_TOTAL = SAUNA_RED_LIGHT.sauna + SAUNA_RED_LIGHT.addOn;
+const SAUNA_RED_LIGHT_BREAKDOWN = `$${SAUNA_RED_LIGHT.sauna} sauna + $${SAUNA_RED_LIGHT.addOn} red light add-on`;
 
 // ---------- Icons ----------
 const IconMenu = ({ size = 20 }) =>
@@ -296,7 +297,7 @@ function Hero({ mobile, copy, intensity }) {
         <p className="hero__lede">{copy.heroLede}</p>
 
         <div className="hero__cta-row">
-          <a href={BOOK.comboBundle} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
+          <a href={BOOK.sauna30} data-sauna-red-light="true" target="_blank" rel="noopener noreferrer" className="btn btn--primary">
             <span>BOOK SAUNA + RED LIGHT</span>
             <IconArrow />
           </a>
@@ -305,7 +306,7 @@ function Hero({ mobile, copy, intensity }) {
 
         <div className="hero__meta">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            <IconStar /> <strong style={{ fontWeight: 500 }}>9 of 10 guests</strong> bundle red light with a sauna session
+            <IconStar /> {SAUNA_RED_LIGHT_BREAKDOWN}
           </span>
         </div>
       </div>
@@ -372,14 +373,12 @@ function BundleSpotlight({ mobile }) {
 
         <div className="bundle__cta">
           <div className="bundle__price">
-            <span className="bundle__price-from">Bundle</span>
-            <span className="bundle__price-num"><span className="bundle__price-dollar">$</span>60</span>
-            <span className="bundle__price-strike">
-              <span style={{ textDecoration: "line-through", opacity: 0.5 }}>$75</span> separately
-            </span>
+            <span className="bundle__price-from">Total</span>
+            <span className="bundle__price-num"><span className="bundle__price-dollar">$</span>{SAUNA_RED_LIGHT_TOTAL}</span>
+            <span className="bundle__price-detail">{SAUNA_RED_LIGHT_BREAKDOWN}</span>
           </div>
-          <a href={BOOK.comboBundle} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
-            <span>Book the bundle</span>
+          <a href={BOOK.sauna30} data-sauna-red-light="true" target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
+            <span>Book sauna + red light</span>
             <IconArrow />
           </a>
           <a href="#solo" className="bundle__solo">
@@ -598,7 +597,7 @@ function Deepen({ mobile, showScience }) {
   { q: "Is it safe for my eyes?", a: "Yes, we provide opaque goggles for every session. The wavelengths we use don't carry the UV that damages skin or eyes, but bright light directly in the eyes is uncomfortable, so we cover them." },
   { q: "How often should I come?", a: "For skin and recovery, three to five sessions a week for the first month produces the most noticeable shift. After that, two to three a week maintains the gains comfortably." },
   { q: "Will I feel anything in one session?", a: "Some people feel looser muscles or warmer skin the same day. Most of the benefits, collagen turnover, faster recovery, show up after a handful of sessions, the way the gym does." },
-  { q: "Can I combine it with sauna or float?", a: "Absolutely, and many regulars do. A common pairing is sauna → red light → cold plunge, or red light immediately before a massage. Ask the front desk to stack them on one visit." },
+  { q: "How much is sauna with red light, and how do I book it?", a: `It's $${SAUNA_RED_LIGHT_TOTAL} total for a 30-minute sauna and 20 minutes of red light. In Boulevard, open 30 Minute Sauna and choose Red Light Therapy under Add-On Services.` },
   { q: "Are there reasons to skip a session?", a: "Active skin cancers, photosensitizing medications (some antibiotics, retinoids, certain antidepressants), recent injectables, and pregnancy are reasons to check with your doctor first. Otherwise, it's well-tolerated across ages and skin types." }];
 
   return (
@@ -631,32 +630,24 @@ function Deepen({ mobile, showScience }) {
 
 // ---------- Pricing ----------
 function Pricing({ mobile }) {
-  const bundlePlans = [
-  { name: "Sauna + Red Light\n\n", price: "60", note: "30 min sauna · 20 min red light", highlight: true, badge: "Most booked", link: BOOK.comboBundle },
-  { name: "Sauna + RL · 5-Pack\n\n", price: "265", note: "$53 / visit · best value", link: BOOK.general }];
-
   const soloPlans = [
-  { name: "First Light\n\n", price: "20", note: "Red light intro · 20 min · first visit", link: BOOK.redLight },
-  { name: "Single Red Light\n\n", price: "20", note: "À la carte · 20 min, just the panel", link: BOOK.redLight },
-  { name: "Red Light · 5-Pack\n\n", price: "189", note: "$38 / session · solo red light", link: BOOK.general },
-  { name: "Memberships\n", price: "\n", note: "\n\n\n\n\nMany Packages Available", link: "https://aretefloattank.floathelm.com/store/memberships/1205640" }];
+  { name: "Single Red Light", price: 20, note: "20 minutes on its own", link: BOOK.redLight, action: "Reserve" },
+  { name: "8 Red Light Sessions", price: 144, note: "$18 per 20-minute session", link: "packages.html#rlt", action: "View the package" },
+  { name: "Red Light Memberships", note: "Monthly red light plans", link: "memberships.html#rlt", action: "View memberships" }];
 
   return (
     <section className={`pricing ${mobile ? "pricing--mobile" : ""}`}>
       <div className="pricing__head">
-        <span className="pricing__kicker">Bundles · the way most people book</span>
+        <span className="pricing__kicker">Book both in one visit</span>
         <h2>Sauna + Red Light <em>together</em></h2>
       </div>
       <div className="pricing__grid pricing__grid--bundles">
-        {bundlePlans.map((p, i) =>
-        <div key={i} className={`plan plan--bundle ${p.highlight ? "plan--on" : ""}`} style={{ height: "355px" }}>
-            <span className="plan__badge" style={{ visibility: p.badge ? "visible" : "hidden" }}>{p.badge || "·"}</span>
-            <h3>{p.name}</h3>
-            <div className="plan__price" style={{ fontFamily: "LeJour" }}>{p.price}</div>
-            <p style={{ height: "30px", padding: "0px", margin: "40px 0px 45px" }}>{p.note}</p>
-            <a href={p.link || BOOK.general} target="_blank" rel="noopener noreferrer" className="plan__link">Book the bundle <IconArrow size={12} /></a>
-          </div>
-        )}
+        <div className="plan plan--bundle">
+          <h3>Sauna + Red Light</h3>
+          <div className="plan__price" style={{ fontFamily: "LeJour" }}>${SAUNA_RED_LIGHT_TOTAL}</div>
+          <p>{SAUNA_RED_LIGHT_BREAKDOWN}. 30 minutes of sauna and 20 minutes of red light.</p>
+          <a href={BOOK.sauna30} data-sauna-red-light="true" target="_blank" rel="noopener noreferrer" className="plan__link">Book sauna + red light <IconArrow size={12} /></a>
+        </div>
       </div>
 
       <div className="pricing__divider" id="solo">
@@ -666,17 +657,16 @@ function Pricing({ mobile }) {
       </div>
       <p className="pricing__solo-note">
         We love when people try red light by itself first, it's the cleanest way to feel what the panel
-        actually does to your body. Once you know that signal, the bundle makes even more sense.
+        actually does to your body. You can also add it to a sauna visit whenever you like.
       </p>
 
       <div className="pricing__grid pricing__grid--solo">
-        {soloPlans.map((p, i) =>
-        <div key={i} className="plan plan--solo" style={{ height: "355px" }}>
-            <span className="plan__badge" style={{ visibility: "hidden" }}>·</span>
+        {soloPlans.map(p =>
+        <div key={p.name} className="plan plan--solo">
             <h3>{p.name}</h3>
-            <div className="plan__price" style={{ fontFamily: "LeJour" }}>{p.price}</div>
-            <p style={{ height: "30px", padding: "0px", margin: "40px 0px 45px" }}>{p.note}</p>
-            <a href={p.link || BOOK.general} target="_blank" rel="noopener noreferrer" className="plan__link">Reserve <IconArrow size={12} /></a>
+            {p.price && <div className="plan__price" style={{ fontFamily: "LeJour" }}>${p.price}</div>}
+            <p>{p.note}</p>
+            <a href={p.link} className="plan__link">{p.action} <IconArrow size={12} /></a>
           </div>
         )}
       </div>
@@ -688,11 +678,10 @@ function Pricing({ mobile }) {
           <span className="rl-addon__kicker">Already booked a sauna?</span>
           <h3>Add 20 minutes of red light to your next sauna visit</h3>
           <p>
-            Walk straight from the cedar bench to the panel, warm tissue absorbs more light, and you
-            leave with the recovery dose you came for. Bundle rate applies automatically when both are on the same booking.
+            Call us to add 20 minutes of red light to an existing sauna appointment. The add-on is ${SAUNA_RED_LIGHT.addOn}.
           </p>
           <div className="rl-addon__links">
-            <a href="sauna.html" className="rl-addon__link rl-addon__link--primary">+ Add to a sauna booking <IconArrow size={12} /></a>
+            <a href="tel:+19196369899" className="rl-addon__link rl-addon__link--primary">Call to add red light <IconArrow size={12} /></a>
             <a href="float.html" className="rl-addon__link">also pairs with float</a>
             <a href="/massage" className="rl-addon__link">also pairs with massage</a>
           </div>
@@ -718,7 +707,7 @@ function FinalCTA({ mobile }) {
       <div className="final__orb" />
       <h2>Light is medicine.<br /><em>Heat makes it land deeper.</em></h2>
       <div className="final__ctas">
-        <a href={BOOK.comboBundle} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
+        <a href={BOOK.sauna30} data-sauna-red-light="true" target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
           <span>Reserve sauna + red light</span>
           <IconArrow />
         </a>
@@ -735,11 +724,11 @@ function StickyBar() {
   return (
     <div className="stickybar">
       <div>
-        <span className="stickybar__from">bundle</span>
-        <span className="stickybar__price">$60</span>
+        <span className="stickybar__from">total</span>
+        <span className="stickybar__price">${SAUNA_RED_LIGHT_TOTAL}</span>
         <span className="stickybar__from" style={{ marginLeft: 8 }}>sauna + red light</span>
       </div>
-      <a href={BOOK.comboBundle} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--sm">
+      <a href={BOOK.sauna30} data-sauna-red-light="true" target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--sm">
         Book <IconArrow size={12} />
       </a>
     </div>);

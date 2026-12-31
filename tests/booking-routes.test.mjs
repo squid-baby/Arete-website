@@ -36,7 +36,7 @@ function browser(withWidget = true, pathname = "/", hostname = "floatarete.com")
     if (note && proceed) note.buttons[".arete-booking-note__continue"].click();
     return calls.length ? JSON.parse(JSON.stringify(calls.at(-1))) : undefined;
   }
-  return { click, events };
+  return { click, events, dialogs };
 }
 
 test("regular booking explicitly resets the gift-card mode and remembered destination", () => {
@@ -53,6 +53,16 @@ test("service links retain their requested destination after gift-card checkout"
   page.click(widget + "?visitType=GIFT_CARD");
   const path = "/cart/menu/Float Tank?type=SERVICE";
   assert.deepEqual(page.click(widget + "?path=" + encodeURIComponent(path)), { path, visitType: "SELF_VISIT" });
+});
+
+test("the red light add-on instruction only appears for the combo", () => {
+  const page = browser();
+  const path = "/cart/menu/Sauna | RLT | Halotherapy/s_7ae386a7-b03b-42f6-bd97-a25d94e59cc2";
+  const url = widget + "?path=" + encodeURIComponent(path);
+  assert.deepEqual(page.click(url, { saunaRedLight: "true" }), { path, visitType: "SELF_VISIT" });
+  assert.equal(page.dialogs[0].querySelector(".arete-booking-note__addon").hidden, false);
+  assert.deepEqual(page.click(url), { path, visitType: "SELF_VISIT" });
+  assert.equal(page.dialogs[0].querySelector(".arete-booking-note__addon").hidden, true);
 });
 
 test("gift-card links without an explicit mode still open gift cards", () => {

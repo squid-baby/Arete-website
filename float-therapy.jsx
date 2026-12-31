@@ -4,7 +4,6 @@ const { useState, useEffect, useRef } = React;
 // ---------- Booking links (Boulevard routes are upgraded site-wide) ----------
 const BOOK = {
   general: "https://aretefloattank.floathelm.com/booking",
-  store: "https://aretefloattank.floathelm.com/store",
   newGuest: "https://aretefloattank.floathelm.com/store/services/1234463",
   introFloat: "https://aretefloattank.floathelm.com/store/packages/1203271",
   float60: "https://aretefloattank.floathelm.com/store/services/1246191",
@@ -132,7 +131,7 @@ function Hero({ mobile, copy }) {
         <p className="hero__lede">{copy.heroLede}</p>
 
         <div className="hero__cta-row">
-          <a href={BOOK.store} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
+          <a href={BOOK.float60} target="_blank" rel="noopener noreferrer" className="btn btn--primary">
             <span>BOOK A SESSION</span>
             <IconArrow />
           </a>
@@ -404,7 +403,7 @@ function FinalCTA({ mobile }) {
     <section className={`final ${mobile ? "final--mobile" : ""}`}>
       <div className="final__orb" />
       <h2>Quiet is a practice.<br /><em>Begin tonight.</em></h2>
-      <a href={BOOK.general} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
+      <a href={BOOK.float60} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--lg">
         <span>Reserve your session</span>
         <IconArrow />
       </a>
