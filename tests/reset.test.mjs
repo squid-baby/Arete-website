@@ -55,7 +55,7 @@ test("each campaign plan matches memberships.jsx (price and checkout)", () => {
 
 test("offer prices: $25 off month one, then the regular price, 3-month minimum", () => {
   const expected = {
-    float_ritual: { first: 44, recurring: 69, minimumTotal: 182 },
+    float_ritual: { first: 35, recurring: 60, minimumTotal: 155 },
     thermal_reset: { first: 74, recurring: 99, minimumTotal: 272 },
     essential_wellness: { first: 84, recurring: 109, minimumTotal: 302 },
   };

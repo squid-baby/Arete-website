@@ -30,10 +30,10 @@
         id: "float_ritual",
         intent: "More rest",
         name: "Float Ritual",
-        regularPrice: 69,
+        regularPrice: 60,
         checkoutPath: "/cart/menu/Float/p_403e6458-73d2-43cd-ba97-1d7a8886af12",
         summary: "One 60- or 90-minute float each month.",
-        includes: ["Additional floats for $57", "10% off non-practitioner services and retail"]
+        includes: ["Additional floats for $55", "10% off non-practitioner services and retail"]
       },
       {
         id: "thermal_reset",
