@@ -300,18 +300,18 @@ const boulevardLink = (path) => `${BOULEVARD_WIDGET}?path=${encodeURIComponent(p
 
 const FLOAT_PLANS = [{
   name: "Float Ritual",
-  price: 69,
+  price: 60,
   cadence: "Monthly · float",
   color: "rgb(124, 107, 138)",
   savingsNote: "One float each month",
   signup: boulevardLink("/cart/menu/Float/p_403e6458-73d2-43cd-ba97-1d7a8886af12"),
   includes: [
     "1× 60- or 90-minute float session each month",
-    "Additional floats for $57",
+    "Additional floats for $55",
     "10% off non-practitioner services and retail"
   ],
   chips: [{ label: "60 or 90 minutes" }, { label: "Personal membership" }],
-  fine: "$57 additional floats"
+  fine: "$55 additional floats"
 }];
 
 const SAUNA_PLANS = [
